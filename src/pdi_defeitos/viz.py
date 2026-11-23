@@ -225,6 +225,41 @@ def _titles(fig: plt.Figure, title: str, subtitle: str) -> None:
         fig.text(0.012, 0.905, subtitle, fontsize=9.5, color=INK_2, va="top")
 
 
+def zones(mu: np.ndarray, center: tuple[float, float], edges: list[float], names: list[str],
+          profile: np.ndarray, quiet: float, r_roi: float, title: str, subtitle: str = "") -> plt.Figure:
+    """Zonas da garrafa: a garrafa média com as fronteiras e a ROI, e o perfil radial do
+    gradiente que as definiu (trechos abaixo de `quiet` separam as zonas)."""
+    fig, (a0, a1) = plt.subplots(1, 2, figsize=(12, 5.2), gridspec_kw={"width_ratios": [1, 1.5]}, facecolor=SURFACE)
+    a0.imshow(mu, cmap="gray", vmin=0, vmax=255)
+    t = np.linspace(0, 2 * np.pi, 361)
+    for e in edges:
+        a0.plot(center[0] + e * np.cos(t), center[1] + e * np.sin(t), color=ACCENT, lw=1.4, ls="--")
+    a0.plot(center[0] + r_roi * np.cos(t), center[1] + r_roi * np.sin(t), color=SERIES[1], lw=1.4)
+    a0.set_axis_off()
+    a0.set_title("Garrafa média (120 de referência)", fontsize=11, color=INK, loc="left", fontweight="bold")
+    r = np.arange(len(profile)) + 0.5
+    bounds = [0.0, *edges, r_roi]
+    for i, (lo, hi) in enumerate(zip(bounds[:-1], bounds[1:])):
+        if i % 2:
+            a1.axvspan(lo, hi, color=GRID, alpha=0.6, lw=0)
+        a1.text((lo + hi) / 2, 0.97, names[i], transform=a1.get_xaxis_transform(), ha="center", va="top",
+                 fontsize=9.5, color=INK, fontweight="bold")
+    a1.plot(r, profile, color=INK, lw=1.4)
+    a1.axhline(quiet, color=MUTED, lw=1, ls=":")
+    a1.text(1, quiet, f" calmo < {fmt_br(quiet, 0)}", color=INK_2, fontsize=8.5, va="bottom")
+    for e in edges:
+        a1.axvline(e, color=ACCENT, lw=1.2, ls="--")
+        a1.text(e, -0.08, fmt_br(e, 1), transform=a1.get_xaxis_transform(), ha="center", color=ACCENT, fontsize=8.5)
+    a1.axvline(r_roi, color=SERIES[1], lw=1.4)
+    a1.text(r_roi, 0.88, " ROI", transform=a1.get_xaxis_transform(), color=SERIES[1], fontsize=8.5)
+    _style_axis(a1, "Perfil radial do gradiente de μ", "mediana da magnitude do Sobel em cada anel de 1 px")
+    a1.set_xlabel("raio (px a 256)", color=INK_2, fontsize=9, labelpad=14)
+    a1.grid(axis="y", color=GRID, lw=0.8)
+    a1.set_xlim(0, len(profile))
+    _titles(fig, title, subtitle)
+    return fig
+
+
 # --- Peças dos notebooks de apresentação (leem results/, não recalculam) -------------
 
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # cores categóricas, sempre nesta ordem

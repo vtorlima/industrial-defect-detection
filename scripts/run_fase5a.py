@@ -24,7 +24,15 @@ de robustez. O plano B não pode passar de `max_fallback_frac` das imagens.
 Robustez, por imagem: mediana de |I - mu| nos anéis, cada método com a sua própria mu.
 Só imagens fora da avaliação entram na contagem; a avaliação é registrada, não usada.
 
-Saídas em results/fase5a/: centro.csv, centros_por_imagem.csv
+Zonas (depois da decisão do centro; o Hough foi reprovado, então o centro é o do Otsu,
+o mesmo de `pipeline.load_dataset`): Gaussiano do pipeline, alinhamento, mu das 120 de
+referência e o perfil radial do gradiente de mu. Os trechos calmos do perfil separam as
+zonas (`reference.zone_edges`), calculadas uma vez só, na média. Por zona, registra-se a
+variação natural e quantos pixels das 30 de calibração passam o limiar único da Fase 3,
+nos dois mapas que seguem para a Fase 5. É informação para o Experimento 1: o limiar por
+zona é comparado com o único lá, não aqui.
+
+Saídas em results/fase5a/: centro.csv, centros_por_imagem.csv, zonas.csv, zonas.png
 """
 
 from __future__ import annotations
@@ -36,9 +44,13 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 
+from pdi_defeitos import viz
 from pdi_defeitos.config import load_config
 from pdi_defeitos.io import list_samples, load_image
-from pdi_defeitos.reference import find_center, translate
+from pdi_defeitos.pipeline import load_dataset
+from pdi_defeitos.preprocess import denoise, sobel_magnitude
+from pdi_defeitos.reference import (ReferenceModel, find_center, radial_gradient_profile, ring_radii, translate,
+                                    zone_edges, zone_map)
 from pdi_defeitos.split import load_partition
 from pdi_defeitos.stats import object_disk, radial_distance
 
@@ -131,8 +143,78 @@ def main() -> int:
         print("\n3) Exemplo citado pelo professor (avaliação; só registro): test/contamination/013")
         for m in ("hough", "hough_original"):
             print(f"   {m}: {e[f'{m}_dist_otsu']:.2f} px do Otsu; resíduo {e[f'{m}_residuo']:.2f} × Otsu {e.otsu_residuo:.2f}")
+
+    zones_step(cfg, out_dir)
     print(f"\nSaídas em {out_dir}")
     return 0
+
+
+def zones_step(cfg: dict, out_dir) -> None:
+    rc, zc, ec = cfg["reference"], cfg["zones"], cfg["edges"]
+    ds = load_dataset(cfg)
+    ref_ids, cal_ids = ds.ids("reference"), ds.ids("calibration")
+    imgs = {s: ds.aligned(denoise(ds.gray[s], **cfg["pipeline"]["denoise"]), s) for s in ref_ids + cal_ids}
+    stack = np.stack([imgs[s] for s in ref_ids])
+    mu = stack.mean(0)
+    r_roi = rc["roi_frac"] * ds.radius
+    n_bins = int(np.ceil(ds.radius * 1.05))  # um pouco além da garrafa, para mostrar a silhueta
+    prof = radial_gradient_profile(mu, ds.target, n_bins)
+    edges = zone_edges(prof, zc["quiet_grad"], zc["quiet_min_px"], r_roi)
+    names = zc["names"]
+    if len(edges) + 1 != len(names):
+        raise SystemExit(f"O perfil deu {len(edges) + 1} zonas (fronteiras {edges}), mas o config nomeia {len(names)}.")
+    rings = ring_radii(prof, zc["quiet_grad"])
+
+    # Mapas que seguem para a Fase 5 e o limiar único (percentil das 30 de calibração, na ROI)
+    roi = ds.roi > 0
+    model = ReferenceModel.fit(stack, ds.target, ds.radius, rc["roi_frac"], rc["eps"])
+    gmodel = ReferenceModel.fit(np.stack([sobel_magnitude(imgs[s]) for s in ref_ids]), ds.target, ds.radius,
+                                rc["roi_frac"], ec["grad_eps"])
+    z_int = {s: model.anomaly_map(imgs[s]) for s in cal_ids}
+    maps = {"intensidade": z_int,
+            "maximo": {s: np.maximum(z_int[s], gmodel.anomaly_map(sobel_magnitude(imgs[s]))) for s in cal_ids}}
+    q = rc["threshold_percentile"]
+    thr = {m: float(np.percentile(np.concatenate([z[s][roi] for s in cal_ids]), q)) for m, z in maps.items()}
+
+    zmap = zone_map(mu.shape, ds.target, edges)
+    bounds = [0.0, *edges, r_roi]
+    rows = []
+    for i, name in enumerate(names):
+        sel = (zmap == i) & roi
+        row = {"zona": name, "r_ini_px": bounds[i], "r_fim_px": bounds[i + 1],
+               "r_ini_frac": bounds[i] / ds.radius, "r_fim_frac": bounds[i + 1] / ds.radius,
+               "pixels_roi": int(sel.sum()),
+               "aneis_px": " ".join(f"{r:.1f}" for r in rings if bounds[i] <= r < bounds[i + 1]),
+               "mu_mediano": np.median(mu[sel]), "sigma_mediano": np.median(model.std[sel]),
+               "sigma_p95": np.percentile(model.std[sel], 95)}
+        for m, z in maps.items():
+            vals = np.concatenate([z[s][sel] for s in cal_ids])
+            row[f"fp_frac_limiar_unico_{m}"] = float((vals >= thr[m]).mean())
+            row[f"limiar_zona_{m}"] = float(np.percentile(vals, q))
+        rows.append(row)
+    tab = pd.DataFrame(rows)
+    tab.to_csv(out_dir / "zonas.csv", index=False, float_format="%.4f", lineterminator="\n")
+
+    # A mesma regra em cada garrafa de referência, sozinha: as zonas sairiam iguais?
+    same = 0
+    for s in ref_ids:
+        e = zone_edges(radial_gradient_profile(imgs[s], ds.target, n_bins), zc["quiet_grad"], zc["quiet_min_px"], r_roi)
+        same += len(e) == len(edges) and bool(np.all(np.abs(np.subtract(e, edges)) <= 2))
+    sens = {t: zone_edges(prof, t, zc["quiet_min_px"], r_roi) for t in (8, 10, 12, 15)}
+
+    fig = viz.zones(mu, ds.target, edges, names, prof, zc["quiet_grad"], r_roi,
+                    "Os trechos calmos do gradiente de μ dividem a garrafa em quatro zonas",
+                    "Fronteiras (px a 256) em azul; ROI em laranja. Calculadas uma vez, na garrafa média")
+    fig.savefig(out_dir / "zonas.png", dpi=100)
+
+    f = lambda v: f"{v:.3f}"
+    print(f"\n4) Zonas na garrafa média (centro {ds.target[0]:.2f}, {ds.target[1]:.2f}; ROI até {r_roi:.1f} px)")
+    print(f"   anéis (picos do gradiente): {', '.join(f'{r:.1f}' for r in rings)} px")
+    print(tab.to_string(index=False, float_format=f))
+    print(f"   limiar único (percentil {q} na calibração): " + ", ".join(f"{m} {v:.2f}" for m, v in thr.items())
+          + f"; fora do limiar, o esperado seria {1 - q / 100:.3f} em toda zona")
+    print(f"   mesma regra em cada garrafa de referência sozinha: {same} de {len(ref_ids)} dão as mesmas fronteiras (±2 px)")
+    print("   sensibilidade ao limiar do trecho calmo: " + "; ".join(f"{t}: {', '.join(f'{e:.1f}' for e in v)}" for t, v in sens.items()))
 
 
 if __name__ == "__main__":

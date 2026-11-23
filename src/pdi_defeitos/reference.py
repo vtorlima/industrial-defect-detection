@@ -13,6 +13,12 @@ Centro da garrafa (Fase 5a). O alinhamento precisa do centro de cada garrafa. H�
 duas formas de medi-lo: o centroide do objeto separado por Otsu (`object_disk`,
 usado desde a Fase 3) e o círculo da silhueta pela transformada de Hough
 (`find_center`), proposta pelo professor por não se deslocar com uma mancha.
+
+Zonas da garrafa (Fase 5a). Depois de alinhar, os anéis caem no mesmo raio em todas
+as garrafas, e na garrafa média eles são nítidos. O perfil radial do gradiente de mu
+(a mediana da magnitude do gradiente em cada anel de 1 px, uma votação por raio com
+o centro já conhecido) tem picos nos anéis e trechos calmos entre as famílias de
+anéis. Cada trecho calmo separa duas zonas, e as zonas ficam fixas, como a ROI.
 """
 
 from __future__ import annotations
@@ -22,7 +28,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .preprocess import denoise
+from .preprocess import denoise, sobel_magnitude
 from .stats import object_disk
 
 
@@ -130,3 +136,52 @@ def otsu_threshold(values: np.ndarray, bins: int = 256, value_range: tuple[float
         sigma_b2 = (mu_t * w0 - mu) ** 2 / (w0 * (1.0 - w0))
     sigma_b2[~np.isfinite(sigma_b2)] = 0.0
     return float(edges[int(np.argmax(sigma_b2)) + 1])
+
+
+def radial_gradient_profile(img: np.ndarray, center: tuple[float, float], n_bins: int) -> np.ndarray:
+    """Mediana da magnitude do gradiente (Sobel) em cada anel [r, r + 1) px ao redor de `center`.
+
+    A mediana, e não a média, para um reflexo num trecho do anel não criar um pico.
+    """
+    grad = sobel_magnitude(np.asarray(img, dtype=np.float32))
+    h, w = img.shape
+    yy, xx = np.mgrid[:h, :w]
+    r = np.hypot(xx - center[0], yy - center[1]).astype(int)
+    return np.array([np.median(grad[r == i]) if (r == i).any() else np.nan for i in range(n_bins)])
+
+
+def ring_radii(profile: np.ndarray, quiet: float) -> list[float]:
+    """Raios (centro do anel de 1 px) dos máximos locais do perfil acima de `quiet`."""
+    p = np.nan_to_num(profile, nan=0.0)
+    return [i + 0.5 for i in range(1, len(p) - 1) if p[i] >= quiet and p[i] >= p[i - 1] and p[i] > p[i + 1]]
+
+
+def zone_edges(profile: np.ndarray, quiet: float, min_px: int, r_max: float) -> list[float]:
+    """Fronteiras entre zonas: uma por trecho calmo do perfil.
+
+    Trecho calmo = pelo menos `min_px` anéis seguidos com gradiente abaixo de `quiet`,
+    começando antes de `r_max` (a borda da ROI). Entre duas famílias de anéis, a
+    fronteira fica no anel de gradiente mínimo do trecho, onde a garrafa muda menos.
+    O trecho que começa no centro (o fundo liso) não tem anel do lado de dentro: a
+    fronteira fica no fim dele, onde começa o primeiro anel.
+    """
+    calm = np.nan_to_num(profile, nan=np.inf) < quiet
+    edges, i = [], 0
+    while i < len(calm):
+        if not calm[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(calm) and calm[j]:
+            j += 1
+        if j - i >= min_px and i < r_max:
+            edges.append(float(j) if i == 0 else i + int(np.argmin(profile[i:j])) + 0.5)
+        i = j
+    return [e for e in edges if e < r_max]
+
+
+def zone_map(shape: tuple[int, int], center: tuple[float, float], edges: list[float]) -> np.ndarray:
+    """Mapa int de zonas: 0 para r < edges[0], 1 entre edges[0] e edges[1], e assim por diante."""
+    h, w = shape
+    yy, xx = np.mgrid[:h, :w]
+    return np.digitize(np.hypot(xx - center[0], yy - center[1]), edges).astype(np.int8)

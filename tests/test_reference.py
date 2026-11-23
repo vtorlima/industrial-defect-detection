@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 
 from pdi_defeitos import reference
-from pdi_defeitos.reference import ReferenceModel, align_to, circular_roi, find_center, otsu_threshold, translate
+from pdi_defeitos.reference import (ReferenceModel, align_to, circular_roi, find_center, otsu_threshold,
+                                    radial_gradient_profile, ring_radii, translate, zone_edges, zone_map)
 from pdi_defeitos.stats import object_disk
 
 
@@ -84,3 +85,35 @@ def test_find_center_falls_back_to_otsu(monkeypatch):
     cx, cy, r, method = find_center(img, **HOUGH)
     assert method == "otsu_fallback"
     assert (cx, cy, r) == object_disk(img)
+
+
+def _ringed_mean(size=161):
+    """Garrafa média sintética: fundo liso, duas famílias de anéis e um trecho calmo entre elas."""
+    c = size // 2
+    rr = np.hypot(*np.mgrid[:size, :size] - c)
+    img = np.full((size, size), 40.0)
+    for r0 in (30, 38, 58, 64):           # família 1: 30 e 38; família 2: 58 e 64
+        img += 60 * np.exp(-((rr - r0) ** 2) / 4)
+    return img, (float(c), float(c))
+
+
+def test_ring_radii_and_zone_edges_on_synthetic_mean():
+    img, center = _ringed_mean()
+    prof = radial_gradient_profile(img, center, 75)
+    radii = ring_radii(prof, quiet=5)
+    for r0 in (30, 38, 58, 64):           # cada anel dá dois picos de gradiente, um de cada lado
+        assert any(r0 - 3 < r < r0 for r in radii) and any(r0 < r < r0 + 3 for r in radii)
+    edges = zone_edges(prof, quiet=5, min_px=3, r_max=70)
+    assert len(edges) == 2
+    assert 18 < edges[0] < 28 and 42 < edges[1] < 55   # antes da 1ª família; entre as duas
+
+
+def test_zone_edges_ignore_short_calm_and_beyond_roi():
+    prof = np.array([0, 0, 0, 0, 9, 9, 0, 9, 9, 0, 0, 0, 9, 9, 0, 0, 0, 0], float)
+    assert zone_edges(prof, quiet=5, min_px=3, r_max=18) == [4.0, 9.5, 14.5]
+    assert zone_edges(prof, quiet=5, min_px=3, r_max=12) == [4.0, 9.5]
+
+
+def test_zone_map_labels_by_radius():
+    z = zone_map((21, 21), (10.0, 10.0), [3.5, 7.5])
+    assert z[10, 10] == 0 and z[10, 15] == 1 and z[10, 20] == 2 and z[0, 0] == 2
