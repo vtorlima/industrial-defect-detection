@@ -1,6 +1,6 @@
 """Peças compartilhadas pelos scripts a partir da Fase 4: carregar a partição com as
-imagens, alinhar e avaliar um mapa de anomalia com o mesmo protocolo para todas as
-variantes (uma mudança por vez, o resto fixo)."""
+imagens, alinhar e avaliar um mapa de anomalia (ou máscaras prontas, desde a Fase 5)
+com o mesmo protocolo para todas as variantes (uma mudança por vez, o resto fixo)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from tqdm import tqdm
 from . import metrics
 from .io import list_samples, load_sample
 from .reference import circular_roi, translate
+from .segment import calibrate_threshold
 from .split import load_partition
 from .stats import object_disk
 
@@ -65,27 +66,58 @@ def load_dataset(cfg: dict) -> Dataset:
     return Dataset(part, gray, gt, shift, target, radius, roi)
 
 
-def evaluate_map(ds: Dataset, anomaly: dict[str, np.ndarray], percentile: float) -> dict:
+def evaluate_masks(ds: Dataset, masks: dict[str, np.ndarray]) -> dict:
+    """Mede máscaras prontas (alinhadas) com o mesmo protocolo para todos os métodos.
+
+    masks: sample_id -> máscara binária, para calibração e desenvolvimento.
+
+    Devolve:
+      cal_components, cal_fp_frac  componentes espúrios e fração de pixels FP por boa de calibração
+      dice/iou/precision/recall    médias por imagem nas defeituosas do desenvolvimento
+      dice_<tipo>                  Dice médio por tipo de defeito
+      n_pred_components            componentes previstos por defeituosa do desenvolvimento
+    """
+    roi = ds.roi > 0
+    cal = ds.ids("calibration")
+    out = {"cal_components": float(np.mean([metrics.n_components(masks[s].astype(bool) & roi) for s in cal])),
+           "cal_fp_frac": float(np.mean([(masks[s].astype(bool) & roi).sum() / roi.sum() for s in cal]))}
+    dev = ds.part[ds.part.role == "development"]
+    per = pd.DataFrame([{"defect_type": row.defect_type,
+                         **metrics.image_metrics((masks[row.sample_id].astype(bool) & roi).astype(np.uint8),
+                                                 ds.aligned_gt(row.sample_id), ds.roi)}
+                        for row in dev.itertuples()])
+    for m in ("dice", "iou", "precision", "recall", "n_pred_components"):
+        out[m] = per[m].mean()
+    for t, g in per.groupby("defect_type"):
+        out[f"dice_{t}"] = g.dice.mean()
+    return out
+
+
+def evaluate_map(ds: Dataset, anomaly: dict[str, np.ndarray], percentile: float,
+                 zones: np.ndarray | None = None) -> dict:
     """Protocolo único para comparar mapas de anomalia (sem tocar na avaliação).
 
     anomaly: sample_id -> mapa (alinhado), para calibração e desenvolvimento.
-    Limiar = percentil do mapa nas boas de calibração (dentro da ROI).
+    Limiar = percentil do mapa nas boas de calibração, na ROI inteira ou, com `zones`
+    (mapa int de zonas, Fase 5a), dentro de cada zona.
 
     Devolve:
-      thr                  limiar calibrado
+      thr                  limiar calibrado (com zonas: tupla, um por zona)
       auroc_<tipo>, auroc  AUROC de pixel nas defeituosas do desenvolvimento (independe do limiar)
-      sep                  separação = z mediano dentro do defeito / limiar (> 1: defeito típico passa)
+      sep                  separação = mediana de z / limiar dentro do defeito (> 1: defeito típico passa)
       dice/precision/recall médias no desenvolvimento com o limiar calibrado
       cal_components       componentes espúrios por imagem boa de calibração (ruído residual)
     """
     roi = ds.roi > 0
     cal = ds.ids("calibration")
-    thr = float(np.percentile(np.concatenate([anomaly[s][roi] for s in cal]), percentile))
-    out = {"thr": thr}
-    out["cal_components"] = float(np.mean([metrics.n_components((anomaly[s] >= thr) & roi) for s in cal]))
-
+    thr_map, values = calibrate_threshold([anomaly[s] for s in cal], ds.roi, percentile, zones)
+    out = {"thr": values[0] if zones is None else tuple(values)}
     dev = ds.part[ds.part.role == "development"]
-    zs, ys, per = [], [], []
+    masks = {s: (anomaly[s] >= thr_map) & roi for s in cal + dev.sample_id.tolist()}
+    m = evaluate_masks(ds, masks)
+    out["cal_components"] = m["cal_components"]
+
+    zs, ys = [], []
     by_type: dict[str, tuple[list, list]] = {}
     inside = []
     for _, row in dev.iterrows():
@@ -95,13 +127,12 @@ def evaluate_map(ds: Dataset, anomaly: dict[str, np.ndarray], percentile: float)
         by_type.setdefault(row.defect_type, ([], []))
         by_type[row.defect_type][0].append(z[roi])
         by_type[row.defect_type][1].append(g[roi] > 0)
-        inside.append(np.median(z[(g > 0) & roi]))
-        per.append(metrics.image_metrics(((z >= thr) & roi).astype(np.uint8), g, ds.roi))
+        sel = (g > 0) & roi
+        inside.append(np.median(z[sel] / thr_map[sel]))
     out["auroc"] = roc_auc_score(np.concatenate(ys), np.concatenate(zs))
     for t, (zz, yy) in sorted(by_type.items()):
         out[f"auroc_{t}"] = roc_auc_score(np.concatenate(yy), np.concatenate(zz))
-    out["sep"] = float(np.median(inside) / thr)
-    per = pd.DataFrame(per)
-    for m in ("dice", "precision", "recall", "n_pred_components"):
-        out[m] = per[m].mean()
+    out["sep"] = float(np.median(inside))
+    for k in ("dice", "precision", "recall", "n_pred_components"):
+        out[k] = m[k]
     return out

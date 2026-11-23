@@ -1,0 +1,76 @@
+"""Segmentação (Fase 5): limiar por zona, histerese e K-means, com dados sintéticos."""
+
+import numpy as np
+import pytest
+
+from pdi_defeitos.segment import (calibrate_threshold, center_distance, clusters_to_mask, hysteresis,
+                                  kmeans_centers, pixel_features)
+
+
+def test_calibrate_threshold_single_and_by_zone():
+    roi = np.ones((10, 10), np.uint8)
+    zones = np.zeros((10, 10), np.int8)
+    zones[:, 5:] = 1
+    maps = [np.where(zones == 0, 1.0, 5.0) + 0.01 * i for i in range(3)]
+    thr, vals = calibrate_threshold(maps, roi, 50)
+    assert len(vals) == 1 and np.all(thr == vals[0])
+    thr, vals = calibrate_threshold(maps, roi, 50, zones)
+    assert vals == [pytest.approx(1.01), pytest.approx(5.01)]
+    assert thr[0, 0] == vals[0] and thr[0, 9] == vals[1]
+
+
+def test_calibrate_threshold_ignores_outside_roi():
+    roi = np.zeros((10, 10), np.uint8)
+    roi[2:8, 2:8] = 1
+    m = np.ones((10, 10))
+    m[0, 0] = 1e6
+    _, vals = calibrate_threshold([m], roi, 100)
+    assert vals == [1.0]
+
+
+def test_hysteresis_keeps_only_regions_with_a_seed():
+    z = np.zeros((20, 20))
+    z[2:6, 2:10] = 2.0        # região média com uma semente
+    z[3, 4] = 5.0
+    z[12:16, 12:16] = 2.0     # região média sem semente: some
+    roi = np.ones_like(z, np.uint8)
+    m = hysteresis(z, high=4.0, low=1.5, roi=roi)
+    assert m[2:6, 2:10].all() and not m[12:16, 12:16].any()
+    assert np.array_equal(hysteresis(z, 4.0, 4.0, roi), (z >= 4.0).astype(np.uint8))  # low = high
+
+
+def test_hysteresis_accepts_threshold_maps_and_respects_roi():
+    z = np.full((10, 10), 2.0)
+    roi = np.ones_like(z, np.uint8)
+    roi[:, 8:] = 0
+    high = np.full_like(z, 3.0)
+    high[5, 5] = 1.0          # semente só onde o limiar alto é menor
+    m = hysteresis(z, high, 1.5, roi)
+    assert m[:, :8].all() and not m[:, 8:].any()
+
+
+def test_pixel_features_shape_and_local_std():
+    lab = np.zeros((20, 20, 3))
+    lab[..., 0] = 50
+    lab[10, 10, 0] = 200      # um ponto que muda a textura em volta
+    rnorm = np.zeros((20, 20))
+    roi = np.ones((20, 20), np.uint8)
+    f = pixel_features(lab, rnorm, roi, std_px=5)
+    assert f.shape == (400, 5)
+    std = f[:, 3].reshape(20, 20)
+    assert std[0, 0] == pytest.approx(0.0) and std[10, 10] > 10
+
+
+def test_kmeans_finds_a_distinct_group_far_from_reference_centers():
+    rng = np.random.default_rng(0)
+    normal = rng.normal(0, 0.1, (900, 2))
+    odd = rng.normal(5, 0.1, (100, 2))
+    feats = np.vstack([normal, odd])
+    centers, labels = kmeans_centers(feats, k=2, seed=0, n_init=2, fit_stride=1)
+    ref_centers, _ = kmeans_centers(rng.normal(0, 0.1, (500, 2)), k=2, seed=0, n_init=2, fit_stride=1)
+    d = center_distance(centers, ref_centers)
+    defect = d > 1.0
+    assert defect.sum() == 1
+    roi = np.ones((1000, 1), np.uint8)
+    mask = clusters_to_mask(labels, defect, roi)
+    assert mask[900:].all() and not mask[:900].any()

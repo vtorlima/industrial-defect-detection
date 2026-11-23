@@ -142,3 +142,32 @@ def test_aligned_interpolates_but_aligned_gt_does_not(make_dataset):
     original = set(np.unique(ds.gray[s]).tolist())
     assert not set(np.unique(ds.aligned(ds.gray[s], s)).tolist()) <= original
     assert set(np.unique(ds.aligned_gt(s))) <= {0, 1}
+
+
+def test_threshold_by_zone_comes_from_each_zone_of_calibration(make_dataset):
+    """Com zonas, cada zona tem o seu limiar; um pixel absurdo no desenvolvimento não muda nenhum."""
+    ds = make_dataset()
+    maps = _separable_maps(ds)
+    zones = np.zeros(ds.roi.shape, np.int8)
+    zones[:, 32:] = 1
+    for s in ds.ids("calibration"):
+        maps[s] = maps[s] + 3.0 * (zones == 1)   # zona 1 naturalmente mais alta nas boas
+    r = evaluate_map(ds, maps, Q, zones=zones)
+    assert len(r["thr"]) == 2 and r["thr"][1] > r["thr"][0] + 2.5
+    dev = ds.ids("development")[0]
+    changed = dict(maps)
+    changed[dev] = maps[dev].copy()
+    changed[dev][tuple(np.argwhere(ds.roi > 0)[0])] = 1e6
+    assert evaluate_map(ds, changed, Q, zones=zones)["thr"] == r["thr"]
+
+
+def test_evaluate_masks_matches_evaluate_map_with_the_same_threshold(make_dataset):
+    from pdi_defeitos.pipeline import evaluate_masks
+    ds = make_dataset()
+    maps = _separable_maps(ds)
+    r = evaluate_map(ds, maps, Q)
+    masks = {s: maps[s] >= r["thr"] for s in maps}
+    m = evaluate_masks(ds, masks)
+    for k in ("dice", "precision", "recall", "n_pred_components", "cal_components"):
+        assert m[k] == pytest.approx(r[k]), k
+    assert m["dice_broken_large"] > 0.9 and 0 <= m["cal_fp_frac"] < 0.02

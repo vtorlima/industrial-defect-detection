@@ -1,0 +1,99 @@
+"""Segmentação (Fase 5, Experimento 1): do mapa de evidência à máscara binária do defeito.
+
+Pergunta do experimento: é preciso um modelo do normal, ou o defeito se destaca dentro
+da própria imagem?
+
+Método A — referência + limiar. O mapa z (Fases 3 e 4) compara cada pixel com a média
+e o desvio das garrafas boas; o limiar vem só das boas de calibração.
+  limiar único    um percentil de z na ROI inteira (Fase 3)
+  limiar por zona o mesmo percentil, dentro de cada zona da garrafa (Fase 5a)
+  histerese       sementes acima do limiar; cresce pelos vizinhos acima de um limiar
+                  menor, como no Canny (Guia Segmentação). Recupera a parte do defeito
+                  que fica entre os dois limiares, sem criar componentes novos
+
+Método B — K-means dentro da própria imagem, sem referência. Cada pixel da ROI vira
+um vetor (L, a, b, desvio local de L, raio normalizado); o K-means agrupa os pixels,
+e um grupo é defeito quando o seu centro fica longe de todos os centros vistos nas
+garrafas boas de referência. A distância de corte vem das boas de calibração.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+from sklearn.cluster import KMeans
+
+
+# --- Método A -------------------------------------------------------------------------
+
+def calibrate_threshold(maps: list[np.ndarray], roi: np.ndarray, percentile: float,
+                        zones: np.ndarray | None = None) -> tuple[np.ndarray, list[float]]:
+    """Limiar = percentil dos mapas das boas de calibração, na ROI inteira ou zona a zona.
+
+    Devolve o limiar como mapa (mesmo formato da imagem, para comparar pixel a pixel) e
+    a lista de valores (um, ou um por zona, na ordem das zonas).
+    """
+    r = roi > 0
+    stack = np.stack(maps)
+    if zones is None:
+        t = float(np.percentile(stack[:, r], percentile))
+        return np.full(roi.shape, t), [t]
+    values, thr = [], np.full(roi.shape, np.inf)
+    for z in range(int(zones[r].max()) + 1):
+        sel = r & (zones == z)
+        t = float(np.percentile(stack[:, sel], percentile))
+        thr[zones == z] = t
+        values.append(t)
+    return thr, values
+
+
+def hysteresis(z: np.ndarray, high: np.ndarray | float, low: np.ndarray | float, roi: np.ndarray) -> np.ndarray:
+    """Máscara uint8: componentes (vizinhança 8) de z >= low que contêm algum pixel z >= high.
+
+    high e low podem ser números ou mapas (limiar por zona). Com low = high, é o limiar simples.
+    """
+    r = roi > 0
+    cand = ((z >= low) & r).astype(np.uint8)
+    seeds = (z >= high) & r
+    n, labels = cv2.connectedComponents(cand, connectivity=8)
+    keep = np.zeros(n, bool)
+    keep[np.unique(labels[seeds])] = True
+    keep[0] = False  # rótulo 0 = fora dos candidatos
+    return keep[labels].astype(np.uint8)
+
+
+# --- Método B -------------------------------------------------------------------------
+
+def pixel_features(lab: np.ndarray, rnorm: np.ndarray, roi: np.ndarray, std_px: int) -> np.ndarray:
+    """Vetores (n_pixels_da_ROI, 5): L, a, b, desvio local de L numa janela std_px x std_px, raio.
+
+    lab: imagem Lab do OpenCV (float); rnorm: distância ao centro / raio da garrafa.
+    O desvio local é a textura: sqrt(E[L^2] - E[L]^2) na janela.
+    """
+    L = lab[..., 0].astype(np.float64)
+    k = (std_px, std_px)
+    local_std = np.sqrt(np.maximum(cv2.blur(L * L, k) - cv2.blur(L, k) ** 2, 0.0))
+    r = roi > 0
+    return np.column_stack([lab[..., 0][r], lab[..., 1][r], lab[..., 2][r], local_std[r], rnorm[r]]).astype(np.float64)
+
+
+def kmeans_centers(feats: np.ndarray, k: int, seed: int, n_init: int, fit_stride: int) -> tuple[np.ndarray, np.ndarray]:
+    """K-means nos vetores já padronizados. Ajusta em 1 de cada `fit_stride` pixels e rotula todos.
+
+    Devolve (centros k x d, rótulo de cada pixel).
+    """
+    km = KMeans(n_clusters=k, n_init=n_init, random_state=seed).fit(feats[::fit_stride])
+    return km.cluster_centers_, km.predict(feats)
+
+
+def center_distance(centers: np.ndarray, ref_centers: np.ndarray) -> np.ndarray:
+    """Distância de cada centro ao centro de referência mais próximo (uma por grupo)."""
+    d = np.linalg.norm(centers[:, None, :] - ref_centers[None, :, :], axis=2)
+    return d.min(axis=1)
+
+
+def clusters_to_mask(labels: np.ndarray, defect: np.ndarray, roi: np.ndarray) -> np.ndarray:
+    """Máscara uint8 com os pixels da ROI cujos grupos estão marcados em `defect` (bool por grupo)."""
+    out = np.zeros(roi.shape, np.uint8)
+    out[roi > 0] = defect[labels].astype(np.uint8)
+    return out
