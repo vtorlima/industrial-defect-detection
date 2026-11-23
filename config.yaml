@@ -64,6 +64,14 @@ edges:
   canny_ratios: [2, 3]                # razões T_H:T_L recomendadas pelo guia
   canny_tolerance_px: 2               # dilatação das bordas da referência (desalinhamento residual)
 
+# Fase 5a — centro da garrafa por Hough × centroide do Otsu (scripts/run_fase5a.py)
+# Orientação do professor. Critério fixado antes de rodar.
+center:
+  hough: {dp: 1, param1: 60, param2: 30, radius_tol: 0.03}   # param1: limiar alto do Canny interno;
+                                      #   param2: votos mínimos; raio procurado = raio do Otsu ± 3%
+  tie_rel: 0.02                       # sigma mediano nos anéis até 2% acima do Otsu = empate (a troca vale)
+  max_fallback_frac: 0.05             # plano B (centroide do Otsu) em mais de 5% das imagens = Hough mal ajustado
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   denoise: {method: gaussian, sigma: 2}   # Fase 4: AUROC 0,83 -> 0,89; empate com sigma=3 vence o menor

@@ -1,0 +1,7 @@
+metodo,regiao,std_mediano,std_p95,plano_b,plano_b_frac,dif_rel_otsu,aprovado
+otsu,"fundo (r<0,5)",2.0203,7.0828,0,0.0000,0.0000,
+otsu,"anéis (0,5<=r<0,95)",9.8058,19.0607,0,0.0000,0.0000,
+hough,"fundo (r<0,5)",2.0555,7.5520,0,0.0000,0.0174,False
+hough,"anéis (0,5<=r<0,95)",10.7100,20.2181,0,0.0000,0.0922,False
+hough_original,"fundo (r<0,5)",2.1020,7.3036,0,0.0000,0.0405,False
+hough_original,"anéis (0,5<=r<0,95)",10.2934,19.9666,0,0.0000,0.0497,False

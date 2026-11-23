@@ -199,7 +199,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..4}.py    um script por fase; grava em results/faseN/
+│   ├── run_fase{1..5a}.py   um script por fase; grava em results/faseN/
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
 ├── src/pdi_defeitos/
 │   ├── config.py            leitura do config.yaml
@@ -297,6 +297,7 @@ python scripts/run_fase1.py     # exploração            → results/fase1/
 python scripts/run_fase2.py     # partição e folds      → results/fase2/
 python scripts/run_fase3.py     # referência e baseline → results/fase3/
 python scripts/run_fase4.py     # denoising e bordas    → results/fase4/
+python scripts/run_fase5a.py    # centro: Hough × Otsu  → results/fase5a/
 ```
 
 ## Como trabalhamos com o Git
