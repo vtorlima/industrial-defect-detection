@@ -80,6 +80,19 @@ zones:
   quiet_grad: 10                      # gradiente radial de mu abaixo disto = trecho calmo, sem anel
   quiet_min_px: 3                     # trecho calmo com 3 px ou mais separa duas zonas
 
+# Fase 5 — segmentação, Experimento 1 (scripts/run_fase5.py). Regras de decisão fixadas antes de rodar:
+#   limiar único × por zona: maior Dice no desenvolvimento; diferença < decision_tie = empate ->
+#     menos componentes espúrios nas boas de calibração; persistindo, o único (mais simples)
+#   histerese: adotada se ganhar mais que decision_tie de Dice; entre limiares baixos empatados, o mais alto
+#   K-means: k de maior Dice; empate -> o menor k
+segmentation:
+  hysteresis_low_percentiles: [99.0, 98.0, 97.0, 95.0]   # limiar baixo = estes percentis de z na calibração
+  kmeans:
+    k: [3, 4, 5, 6]                   # grupos por imagem
+    local_std_px: 5                   # janela do desvio local de L (textura)
+    n_init: 3                         # reinícios do K-means (fica o de menor inércia)
+    fit_stride: 4                     # ajusta em 1 de cada 4 pixels da ROI e rotula todos (velocidade)
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   denoise: {method: gaussian, sigma: 2}   # Fase 4: AUROC 0,83 -> 0,89; empate com sigma=3 vence o menor
@@ -90,3 +103,8 @@ pipeline:
                                           #   avalia os dois mapas e a morfologia da Fase 6 decide. Critério:
                                           #   fica o mapa com menos falsos positivos e recall igual ou maior
                                           #   depois da limpeza; se não, volta a `intensidade`
+  threshold: por_zona                     # Fase 5: limiar por zona (Fase 5a) > único; Dice no desenvolvimento
+                                          #   0,642 -> 0,654 (intensidade) e 0,629 -> 0,645 (máximo)
+  hysteresis_low_percentile: 98.0         # Fase 5: histerese com limiar baixo = percentil 98 da calibração;
+                                          #   Dice -> 0,687 e 0,681. Custo: pixels FP nas boas 0,5% -> 1,5%
+                                          #   (Fase 6 mede com e sem histerese)
