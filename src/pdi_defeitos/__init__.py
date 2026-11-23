@@ -9,7 +9,7 @@ começa. Módulos atuais:
   viz     galerias e mapas de variabilidade
   split   partição supervisionada própria e folds da validação cruzada
   metrics Dice, IoU, precisão e recall pixel a pixel; falsos positivos nas boas
-  reference alinhamento, média e desvio por pixel, mapa de anomalia z, Otsu
+  reference centro (Otsu ou Hough), alinhamento, média e desvio por pixel, mapa z, Otsu
   preprocess denoising, Sobel (à mão e OpenCV) e bordas novas do Canny
   pipeline carregamento alinhado e protocolo único de avaliação de mapas
 """

@@ -4,7 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from pdi_defeitos.reference import ReferenceModel, align_to, circular_roi, otsu_threshold, translate
+from pdi_defeitos import reference
+from pdi_defeitos.reference import ReferenceModel, align_to, circular_roi, find_center, otsu_threshold, translate
 from pdi_defeitos.stats import object_disk
 
 
@@ -55,3 +56,31 @@ def test_otsu_on_real_values_separates_modes():
     v = np.concatenate([rng.normal(1, 0.2, 5000), rng.normal(6, 0.5, 500)])
     t = otsu_threshold(v)
     assert abs(int((v >= t).sum()) - 500) <= 5  # separa os dois modos (500 valores altos)
+
+
+HOUGH = dict(sigma=2.0, dp=1, param1=60, param2=30, radius_tol=0.03)
+
+
+def test_find_center_finds_the_silhouette():
+    cx, cy, r, method = find_center(_bottle(center=(70, 60)), **HOUGH)
+    assert method == "hough"
+    assert (cx, cy) == (pytest.approx(70, abs=1), pytest.approx(60, abs=1))
+    assert r == pytest.approx(40, abs=2)
+
+
+def test_find_center_is_not_pulled_by_a_blob_on_the_edge():
+    """Uma mancha escura colada na borda desloca o centroide do Otsu, não o círculo."""
+    img = _bottle()
+    cv2.circle(img, (104, 64), 12, 60, -1)
+    ox, _, _ = object_disk(img)
+    cx, _, _, method = find_center(img, **HOUGH)
+    assert method == "hough"
+    assert abs(ox - 64) > 1.5 and abs(cx - 64) < 1
+
+
+def test_find_center_falls_back_to_otsu(monkeypatch):
+    monkeypatch.setattr(reference.cv2, "HoughCircles", lambda *a, **k: None)
+    img = _bottle(center=(70, 60))
+    cx, cy, r, method = find_center(img, **HOUGH)
+    assert method == "otsu_fallback"
+    assert (cx, cy, r) == object_disk(img)

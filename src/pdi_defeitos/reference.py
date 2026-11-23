@@ -8,6 +8,11 @@ naquela posição. A diferença é dividida pela variação natural de cada pixe
 Assim os anéis, que variam muito entre garrafas boas (Fase 1), pesam menos que o
 fundo, que quase não varia. eps evita divisão por zero no fundo branco e impede
 que pixels quase constantes gerem z enorme por diferenças de 1 nível.
+
+Centro da garrafa (Fase 5a). O alinhamento precisa do centro de cada garrafa. Há
+duas formas de medi-lo: o centroide do objeto separado por Otsu (`object_disk`,
+usado desde a Fase 3) e o círculo da silhueta pela transformada de Hough
+(`find_center`), proposta pelo professor por não se deslocar com uma mancha.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from .preprocess import denoise
 from .stats import object_disk
 
 
@@ -40,6 +46,32 @@ def align_to(gray: np.ndarray, target: tuple[float, float], mask: np.ndarray | N
     dx, dy = target[0] - cx, target[1] - cy
     out_mask = translate(mask, dx, dy, is_mask=True) if mask is not None else None
     return translate(gray, dx, dy), out_mask, (dx, dy)
+
+
+def find_center(gray: np.ndarray, sigma: float, dp: float, param1: float, param2: float,
+                radius_tol: float) -> tuple[float, float, float, str]:
+    """Centro (x, y) e raio da silhueta da garrafa por Hough de círculos, com plano B.
+
+    Ordem: Gaussiano de desvio `sigma` -> HoughCircles (método do gradiente). O raio
+    procurado fica em [1 - radius_tol, 1 + radius_tol] x o raio equivalente do Otsu,
+    para o Hough achar só a silhueta externa, e não os anéis internos.
+
+    param1 = limiar alto do Canny interno do OpenCV; param2 = votos mínimos no
+    acumulador. dp = resolução do acumulador (1 = a da imagem).
+
+    Plano B: sem círculo, devolve o centroide do Otsu. O 4º valor diz qual método
+    deu o centro ("hough" ou "otsu_fallback"), para o uso do plano B ser contado.
+    """
+    ox, oy, orad = object_disk(gray)
+    circles = cv2.HoughCircles(
+        denoise(gray, "gaussian", sigma=sigma), cv2.HOUGH_GRADIENT, dp=dp, minDist=max(gray.shape),
+        param1=param1, param2=param2,
+        minRadius=int(np.floor(orad * (1 - radius_tol))), maxRadius=int(np.ceil(orad * (1 + radius_tol))),
+    )
+    if circles is None:
+        return ox, oy, orad, "otsu_fallback"
+    cx, cy, r = (float(v) for v in circles[0][0])
+    return cx, cy, r, "hough"
 
 
 def circular_roi(shape: tuple[int, int], center: tuple[float, float], radius: float) -> np.ndarray:
