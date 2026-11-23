@@ -93,8 +93,9 @@ Regras do protocolo:
 Imagem (256×256, cinza e Lab)
   → Gaussiano σ=2
   → Alinhamento por translação (centroide da garrafa via Otsu) + ROI (disco com 95% do raio)
+  → Zonas fixas pelos anéis da garrafa média: fundo | transição | gargalo | boca
   → Mapa de anomalia: z de intensidade  |  max(z intensidade, z gradiente Sobel)
-  → Segmentação — Método A: limiar calibrado (+ histerese)  |  Método B: K-means intra-imagem
+  → Segmentação — Método A: limiar calibrado, único ou por zona (+ histerese)  |  Método B: K-means intra-imagem
   → Morfologia (abertura, fechamento, remoção de componentes < A_min)
   → Atributos na máscara prevista (geometria, intensidade/cor, textura, contorno/HOG)
   → Classificação (SVM RBF | Random Forest)
@@ -122,7 +123,8 @@ morfologia decide entre eles.
 | 4 | Denoising | **Gaussiano σ=2** (testados: nenhum, Gaussiano σ∈{1,2,3}, mediana 5×5, bilateral) | Mediana e bilateral preservam as bordas dos anéis, que são a fonte de erro. σ=3 empata (diferença de 0,005), e σ=2 tem menos risco para defeitos pequenos |
 | 4 | Normalização de brilho | **Não usar** | Piora a AUROC (−0,014) e não reduz os FP extras das boas do teste. A causa é local, não o brilho médio |
 | 4 | Bordas | **Sobel:** z da magnitude do gradiente, combinado pelo máximo com o z de intensidade. **Canny descartado** | Pela regra pré-definida (ganho > 0,01 na média das quebras sem perder > 0,01 em contamination), o máximo foi aprovado: +0,024 em `broken_large`. Custa ~3× mais componentes espúrios. No Canny, 82 a 85% das bordas novas ficam fora dos defeitos |
-| 5 | Segmentação (Exp. 1) | A: limiar calibrado, com **crescimento por histerese como prioridade**. B: K-means sobre L, a, b, desvio local 5×5 e raio normalizado | Pergunta: é preciso um modelo do normal, ou o defeito se destaca dentro da própria imagem? Como o recall está baixo (0,53) e a precisão alta, a histerese deve recuperar a parte do defeito que o limiar perde |
+| 5a | Centro e zonas (orientação do professor) | **Centro continua pelo Otsu**: o Hough de círculos foi testado e reprovado. **Zonas** fixas pelos trechos calmos do perfil radial do gradiente de μ: fundo (r < 52 px), transição (52 a 64,5), gargalo (64,5 a 80,5) e boca (80,5 até a ROI) | Pelo critério da Fase 3, o Hough piora o σ mediano nos anéis (10,71 a 256 px e 10,29 na resolução original × 9,81), acima da margem de empate de 2%, e só ganha do Otsu em 30 a 35% das imagens. O passo do acumulador (1 px) é maior que o movimento da garrafa (0,6 px). As zonas saem iguais com o limiar do trecho calmo entre 8 e 15; em cada garrafa sozinha, só 27 de 120 repetem as fronteiras, o que confirma que elas devem vir da média |
+| 5 | Segmentação (Exp. 1) | A: limiar calibrado, **único × por zona**, com **crescimento por histerese como prioridade**. B: K-means sobre L, a, b, desvio local 5×5 e raio normalizado | Pergunta: é preciso um modelo do normal, ou o defeito se destaca dentro da própria imagem? Como o recall está baixo (0,53) e a precisão alta, a histerese deve recuperar a parte do defeito que o limiar perde. Com o limiar único, a boca tem 0,70% dos pixels de calibração acima dele e a transição 0,09% (o esperado seria 0,5% em cada zona) |
 | 6 | Morfologia (Exp. 2) | Abertura e fechamento com disco de raio 1 a 3; remoção de componentes com A_min < 378 px | A abertura tira arcos finos dos anéis, o fechamento une fragmentos das quebras. Fica o mapa com menos FP e recall igual ou maior depois da limpeza |
 | 8 | Atributos | Calculados sobre a **máscara prevista**, nunca sobre a GT (exceto no teste do oráculo) | Usar a GT esconderia os erros da segmentação |
 | 9 | Classificação (Exp. 3 e 4) | SVM RBF × Random Forest, `class_weight="balanced"`; regra trivial "máscara não vazia" como referência | Mede quanto o classificador acrescenta à segmentação. A regra trivial só faz sentido depois da morfologia, porque no baseline nenhuma imagem sai com máscara vazia |
@@ -166,7 +168,7 @@ explicar por que as boas do teste geram o dobro de falsos positivos.
 
 ## Estado atual
 
-As Fases 0 a 4 estão concluídas. Resultados no conjunto de desenvolvimento:
+As Fases 0 a 5a estão concluídas. Resultados no conjunto de desenvolvimento (a Fase 5a manteve o centro pelo Otsu, então eles não mudam):
 
 | | Baseline (Fase 3) | + Gaussiano σ=2 | + Sobel (máximo) |
 |---|---|---|---|
@@ -180,9 +182,10 @@ A precisão é alta (0,76 a 0,93) e o recall é baixo (0,18 a 0,59), com 30 a 40
 
 - **O Sobel está condicionado.** Se a morfologia (Fase 6) não limpar os componentes extras, o pipeline volta ao mapa só de intensidade.
 - **Maior risco:** a parte escura das quebras grandes tem intensidade e textura parecidas com as da garrafa normal e não aparece em nenhum mapa. Se o fechamento morfológico e a histerese não resolverem, isso vira uma limitação documentada da abordagem por referência.
+- **Zonas (Fase 5a):** fronteiras e limiares por zona em `results/fase5a/zonas.csv`. Pela posição radial medida na Fase 1, `contamination` (0,11) cai no fundo, `broken_large` (0,44) no fim do fundo, perto da transição (0,46), e `broken_small` (0,60) no gargalo.
 - **Reprodutibilidade:** os números oficiais são os commitados em `results/`. Execuções em ambientes diferentes variam na terceira casa decimal por causa da interpolação do OpenCV. Por isso Dice, IoU e AUROC são reportados com duas casas.
 
-**Próximo:** Fase 5 (Método A com histerese × Método B, Experimento 1) e Fase 6 (morfologia, Experimento 2).
+**Próximo:** Fase 5 (Método A com limiar único × por zona e histerese × Método B, Experimento 1) e Fase 6 (morfologia, Experimento 2).
 
 ## Estrutura do repositório
 
@@ -206,7 +209,7 @@ industrial-defect-detection/
 │   ├── io.py                listagem do dataset, imagens e máscaras
 │   ├── stats.py             medidas da exploração (ruído, disco da garrafa, geometria dos defeitos)
 │   ├── split.py             partição supervisionada, folds e verificação contra vazamento
-│   ├── reference.py         alinhamento, ROI, modelo de referência, Otsu feito à mão
+│   ├── reference.py         centro (Otsu ou Hough), alinhamento, ROI, zonas, modelo de referência, Otsu à mão
 │   ├── preprocess.py        filtros, Sobel por convolução em NumPy, bordas novas do Canny
 │   ├── metrics.py           Dice, IoU, precisão, recall, componentes
 │   ├── pipeline.py          carregamento alinhado e protocolo único de avaliação (`evaluate_map`)
@@ -343,12 +346,13 @@ Semanas relativas; o prazo final da disciplina ainda precisa ser confirmado.
 | 2 | 3: referência, baseline e métricas | **M0:** baseline com Dice e FP medidos | ✅ |
 | 3 | Pipeline mínimo de ponta a ponta (geometria + RF) | **M1:** primeira tabela de F1, mesmo ruim | ⏳ |
 | 4 | 4: denoising e bordas | Filtro e variante de bordas escolhidos com critério | ✅ |
-| 5 | 5–6: segmentação e morfologia | **M2:** Experimentos 1 e 2 | ⏳ |
-| 6–7 | 8–9: atributos completos e os dois classificadores | **M3:** Experimentos 3 e 4 | — |
-| 8 | 10: resultados por tipo, galeria, testes de gargalo | Experimento 5 e análise de gargalos | — |
-| 9–10 | 11: relatório e folga | **M4:** relatório revisado | — |
+| 5 | 5a: centro por Hough e zonas (orientação do professor) | Hough testado e reprovado; zonas salvas | ✅ |
+| 6 | 5–6: segmentação e morfologia | **M2:** Experimentos 1 e 2 | ⏳ |
+| 7–8 | 8–9: atributos completos e os dois classificadores | **M3:** Experimentos 3 e 4 | — |
+| 9 | 10: resultados por tipo, galeria, testes de gargalo | Experimento 5 e análise de gargalos | — |
+| 10 | 11: relatório | **M4:** relatório revisado | — |
 
-Se faltar tempo, cortamos nesta ordem: HOG, classificação por tipo, extensão global × local.
+A Fase 5a ocupou a semana de folga. Se faltar tempo, cortamos nesta ordem: HOG, classificação por tipo, extensão global × local.
 
 ## Referências
 
