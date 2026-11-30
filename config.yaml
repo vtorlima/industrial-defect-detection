@@ -106,7 +106,7 @@ simplified:
 
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
-  center: otsu                            # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough
+  center: hough                           # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough
                                           #   ajustado + ajuste fino do círculo, parâmetros em center.adotado)
   denoise: {method: gaussian, sigma: 2}   # Fase 4: AUROC 0,83 -> 0,89; empate com sigma=3 vence o menor
   normalize_brightness: false             # Fase 4: piora a AUROC e não reduz FP nas boas do teste

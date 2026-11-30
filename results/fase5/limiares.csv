@@ -1,9 +1,9 @@
 mapa,limiar,zona,alto,baixo,p_alto,p_baixo
-intensidade,por zona,fundo,2.1260,1.3965,99.5000,98.0000
-intensidade,por zona,transição,1.9165,1.5028,99.5000,98.0000
-intensidade,por zona,gargalo,2.4175,1.7794,99.5000,98.0000
-intensidade,por zona,boca,2.5531,1.9839,99.5000,98.0000
-maximo,por zona,fundo,2.3945,1.6336,99.5000,98.0000
-maximo,por zona,transição,2.2042,1.8039,99.5000,98.0000
-maximo,por zona,gargalo,2.7323,2.1368,99.5000,98.0000
-maximo,por zona,boca,2.9061,2.2660,99.5000,98.0000
+intensidade,por zona,fundo,2.1258,1.4021,99.5000,98.0000
+intensidade,por zona,transição,1.9024,1.4942,99.5000,98.0000
+intensidade,por zona,gargalo,2.4318,1.7900,99.5000,98.0000
+intensidade,por zona,boca,2.5717,2.0029,99.5000,98.0000
+maximo,por zona,fundo,2.3793,1.6389,99.5000,98.0000
+maximo,por zona,transição,2.2642,1.8413,99.5000,98.0000
+maximo,por zona,gargalo,2.7325,2.1515,99.5000,98.0000
+maximo,por zona,boca,2.9701,2.3073,99.5000,98.0000
