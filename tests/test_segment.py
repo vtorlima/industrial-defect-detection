@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from pdi_defeitos.segment import (calibrate_threshold, center_distance, clusters_to_mask, hysteresis,
-                                  kmeans_centers, pixel_features)
+                                  kmeans_centers, otsu_by_zone, pixel_features, zone_mean_std_threshold)
 
 
 def test_calibrate_threshold_single_and_by_zone():
@@ -74,3 +74,26 @@ def test_kmeans_finds_a_distinct_group_far_from_reference_centers():
     roi = np.ones((1000, 1), np.uint8)
     mask = clusters_to_mask(labels, defect, roi)
     assert mask[900:].all() and not mask[:900].any()
+
+
+def test_zone_mean_std_threshold_uses_each_zone():
+    roi = np.ones((10, 10), np.uint8)
+    zones = np.zeros((10, 10), np.int8)
+    zones[:, 5:] = 1
+    rng = np.random.default_rng(0)
+    maps = [np.where(zones == 0, rng.normal(1, 0.1, (10, 10)), rng.normal(5, 1.0, (10, 10))) for _ in range(50)]
+    thr, vals, means, stds = zone_mean_std_threshold(maps, roi, zones, k=3)
+    assert means == [pytest.approx(1, abs=0.02), pytest.approx(5, abs=0.1)]
+    assert stds == [pytest.approx(0.1, abs=0.01), pytest.approx(1.0, abs=0.05)]
+    assert vals[0] == pytest.approx(means[0] + 3 * stds[0]) and thr[0, 9] == vals[1]
+
+
+def test_otsu_by_zone_finds_the_bright_spot_in_each_zone():
+    d = np.zeros((20, 20))
+    zones = np.zeros((20, 20), np.int8)
+    zones[:, 10:] = 1
+    d[:, 10:] = 3.0                   # zona 1 mais alta, mas uniforme
+    d[2:5, 2:5] = 10.0                # mancha na zona 0
+    d[12:15, 12:15] = 20.0            # mancha na zona 1
+    m = otsu_by_zone(d, np.ones_like(d, np.uint8), zones)
+    assert m[2:5, 2:5].all() and m[12:15, 12:15].all() and m.sum() == 18

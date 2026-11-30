@@ -23,6 +23,8 @@ import cv2
 import numpy as np
 from sklearn.cluster import KMeans
 
+from .reference import otsu_threshold
+
 
 # --- Método A -------------------------------------------------------------------------
 
@@ -45,6 +47,41 @@ def calibrate_threshold(maps: list[np.ndarray], roi: np.ndarray, percentile: flo
         thr[zones == z] = t
         values.append(t)
     return thr, values
+
+
+def zone_mean_std_threshold(maps: list[np.ndarray], roi: np.ndarray, zones: np.ndarray,
+                            k: float) -> tuple[np.ndarray, list[float], list[float], list[float]]:
+    """Limiar paramétrico por zona: média + k desvios dos mapas das boas de calibração.
+
+    Devolve o limiar como mapa, os limiares, as médias e os desvios (um por zona).
+    """
+    r = roi > 0
+    stack = np.stack(maps)
+    thr, vals, means, stds = np.full(roi.shape, np.inf), [], [], []
+    for z in range(int(zones[r].max()) + 1):
+        sel = r & (zones == z)
+        v = stack[:, sel]
+        m, s = float(v.mean()), float(v.std())
+        thr[zones == z] = m + k * s
+        vals.append(m + k * s)
+        means.append(m)
+        stds.append(s)
+    return thr, vals, means, stds
+
+
+def otsu_by_zone(d: np.ndarray, roi: np.ndarray, zones: np.ndarray) -> np.ndarray:
+    """Máscara uint8: em cada zona, os pixels acima do limiar de Otsu dos valores daquela zona, nesta imagem.
+
+    O Otsu supõe dois grupos (normal e defeito) em cada zona; numa zona sem defeito, ele
+    separa a própria variação normal em dois.
+    """
+    r = roi > 0
+    out = np.zeros(roi.shape, np.uint8)
+    for z in range(int(zones[r].max()) + 1):
+        sel = r & (zones == z)
+        t = otsu_threshold(d[sel])
+        out[sel & (d >= t)] = 1
+    return out
 
 
 def hysteresis(z: np.ndarray, high: np.ndarray | float, low: np.ndarray | float, roi: np.ndarray) -> np.ndarray:
