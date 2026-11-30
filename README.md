@@ -92,7 +92,7 @@ Regras do protocolo:
 ```
 Imagem (256×256, cinza e Lab)
   → Gaussiano σ=2
-  → Alinhamento por translação (centroide da garrafa via Otsu) + ROI (disco com 95% do raio)
+  → Alinhamento por translação (centro por Hough + ajuste fino do círculo, Fase 5c; antes, centroide do Otsu) + ROI (disco com 95% do raio)
   → Zonas fixas pelos anéis da garrafa média: fundo | transição | gargalo | boca
   → Mapa de anomalia: z de intensidade  |  max(z intensidade, z gradiente Sobel)
   → Segmentação — Método A: limiar calibrado, único ou por zona (+ histerese)  |  Método B: K-means intra-imagem
@@ -123,9 +123,10 @@ morfologia decide entre eles.
 | 4 | Denoising | **Gaussiano σ=2** (testados: nenhum, Gaussiano σ∈{1,2,3}, mediana 5×5, bilateral) | Mediana e bilateral preservam as bordas dos anéis, que são a fonte de erro. σ=3 empata (diferença de 0,005), e σ=2 tem menos risco para defeitos pequenos |
 | 4 | Normalização de brilho | **Não usar** | Piora a AUROC (−0,014) e não reduz os FP extras das boas do teste. A causa é local, não o brilho médio |
 | 4 | Bordas | **Sobel:** z da magnitude do gradiente, combinado pelo máximo com o z de intensidade. **Canny descartado** | Pela regra pré-definida (ganho > 0,01 na média das quebras sem perder > 0,01 em contamination), o máximo foi aprovado: +0,024 em `broken_large`. Custa ~3× mais componentes espúrios. No Canny, 82 a 85% das bordas novas ficam fora dos defeitos |
-| 5a | Centro e zonas (orientação do professor) | **Centro continua pelo Otsu**: o Hough de círculos foi testado e reprovado. **Zonas** fixas pelos trechos calmos do perfil radial do gradiente de μ: fundo (r < 52 px), transição (52 a 64,5), gargalo (64,5 a 80,5) e boca (80,5 até a ROI) | Pelo critério da Fase 3, o Hough piora o σ mediano nos anéis (10,71 a 256 px e 10,29 na resolução original × 9,81), acima da margem de empate de 2%, e só ganha do Otsu em 30 a 35% das imagens. O passo do acumulador (1 px) é maior que o movimento da garrafa (0,6 px). As zonas saem iguais com o limiar do trecho calmo entre 8 e 15; em cada garrafa sozinha, só 27 de 120 repetem as fronteiras, o que confirma que elas devem vir da média |
-| 5 | Segmentação (Exp. 1) | **Método A**: limiar calibrado **por zona** (venceu o único) + **histerese** com limiar baixo no percentil 98 da calibração. B (K-means sobre L, a, b, desvio local 5×5 e raio normalizado, k = 6) fica muito atrás | Pergunta: é preciso um modelo do normal, ou o defeito se destaca dentro da própria imagem? Como o recall está baixo (0,53) e a precisão alta, a histerese deve recuperar a parte do defeito que o limiar perde. Com o limiar único, a boca tem 0,70% dos pixels de calibração acima dele e a transição 0,09% (o esperado seria 0,5% em cada zona). Resultado: o limiar por zona sobe o Dice em 0,012 a 0,016, e a histerese em mais 0,03, com custo de 3× pixels falsos nas boas. O K-means não acha a parte que não destoa da própria imagem (Dice ≈ 0 em `broken_large`): **o modelo do normal é necessário** |
+| 5a | Centro e zonas (orientação do professor) | **Centro continua pelo Otsu** (revisto na Fase 5c): o Hough de círculos foi testado e reprovado. **Zonas** fixas pelos trechos calmos do perfil radial do gradiente de μ: fundo (r < 52 px), transição (52 a 64,5), gargalo (64,5 a 80,5) e boca (80,5 até a ROI) | Pelo critério da Fase 3, o Hough piora o σ mediano nos anéis (10,71 a 256 px e 10,29 na resolução original × 9,81), acima da margem de empate de 2%, e só ganha do Otsu em 30 a 35% das imagens. O passo do acumulador (1 px) é maior que o movimento da garrafa (0,6 px). As zonas saem iguais com o limiar do trecho calmo entre 8 e 15; em cada garrafa sozinha, só 27 de 120 repetem as fronteiras, o que confirma que elas devem vir da média |
+| 5 | Segmentação (Exp. 1) | **Método A**: limiar calibrado **por zona** (venceu o único) + **histerese** com limiar baixo no percentil 98 da calibração. B (K-means sobre L, a, b, desvio local 5×5 e raio normalizado) fica muito atrás; o k escolhido é instável (6 com o centro do Otsu, 3 com o do Hough) | Pergunta: é preciso um modelo do normal, ou o defeito se destaca dentro da própria imagem? Como o recall está baixo (0,53) e a precisão alta, a histerese deve recuperar a parte do defeito que o limiar perde. Com o limiar único, a boca tem 0,70% dos pixels de calibração acima dele e a transição 0,09% (o esperado seria 0,5% em cada zona). Resultado: o limiar por zona sobe o Dice em 0,012 a 0,016, e a histerese em mais 0,03, com custo de 3× pixels falsos nas boas. O K-means não acha a parte que não destoa da própria imagem (Dice ≈ 0 em `broken_large`): **o modelo do normal é necessário** |
 | 5b | Versão simplificada (sugestão do professor) | **Mantido o mapa z** (desvio por pixel). Testada a diferença D = \|I − μ\| julgada só pela variação de cada zona: percentil por zona, média + 3 desvios por zona e Otsu por zona | Com o mesmo limiar por zona e a mesma histerese, o Dice no desenvolvimento cai de 0,687 para 0,646, quase tudo nas quebras (broken_large 0,555 → 0,461); contaminação empata. Dentro de uma zona o desvio por pixel varia muito (boca: mediana 7,4, p95 12,0), e um desvio só para a zona fica frouxo entre os anéis. O Otsu por zona marca 27% das garrafas boas |
+| 5c | Centro por Hough (decisão do projeto) | **Hough na imagem original + ajuste fino do círculo** (mínimos quadrados sobre as bordas do Canny a até 8 px do círculo do Hough). Parâmetros em `center.adotado`; o raio da ROI continua o do Otsu | Pedido do projeto, seguindo a sugestão do professor. Ajustado só nas 120 de referência e conferido nas 30 de calibração: σ mediano nos anéis 9,81 → 9,57 (referência) e 9,53 → 9,42 (calibração); alinha melhor que o Otsu em 86% das imagens fora da avaliação. O Hough puro ajustado não se sustenta na calibração (9,64). As Fases 3 a 5b foram rodadas de novo: nenhuma decisão mudou, e o Método A ficou praticamente igual (Dice na avaliação 0,558 → 0,560) |
 | 6 | Morfologia (Exp. 2) | Abertura e fechamento com disco de raio 1 a 3; remoção de componentes com A_min < 378 px | A abertura tira arcos finos dos anéis, o fechamento une fragmentos das quebras. Fica o mapa com menos FP e recall igual ou maior depois da limpeza |
 | 8 | Atributos | Calculados sobre a **máscara prevista**, nunca sobre a GT (exceto no teste do oráculo) | Usar a GT esconderia os erros da segmentação |
 | 9 | Classificação (Exp. 3 e 4) | SVM RBF × Random Forest, `class_weight="balanced"`; regra trivial "máscara não vazia" como referência | Mede quanto o classificador acrescenta à segmentação. A regra trivial só faz sentido depois da morfologia, porque no baseline nenhuma imagem sai com máscara vazia |
@@ -169,14 +170,14 @@ explicar por que as boas do teste geram o dobro de falsos positivos.
 
 ## Estado atual
 
-As Fases 0 a 5 estão concluídas. Resultados dos mapas no conjunto de desenvolvimento (a Fase 5a manteve o centro pelo Otsu, então eles não mudam):
+As Fases 0 a 5c estão concluídas. Desde a Fase 5c, todos os resultados em `results/` usam o centro do Hough; os textos das Fases 3 a 5b acima citam os números da época (centro do Otsu), que diferem na segunda ou terceira casa. Resultados dos mapas no conjunto de desenvolvimento:
 
 | | Baseline (Fase 3) | + Gaussiano σ=2 | + Sobel (máximo) |
 |---|---|---|---|
 | AUROC de pixel | 0,83 | 0,89 | 0,90 |
 | Dice | 0,52 | 0,64 | 0,63 |
 | Recall | 0,40 | 0,53 | 0,53 |
-| Componentes espúrios por garrafa boa (calibração) | 16,9 | 4,1 | 11,8 |
+| Componentes espúrios por garrafa boa (calibração) | 18,4 | 5,1 | 11,5 |
 
 Baseline por tipo, no desenvolvimento: Dice de 0,28 em `broken_large`, 0,58 em `broken_small` e 0,71 em `contamination`.
 A precisão é alta (0,76 a 0,93) e o recall é baixo (0,18 a 0,59), com 30 a 40 componentes por imagem.
@@ -185,17 +186,17 @@ Segmentação (Fase 5, Experimento 1), média por imagem nas defeituosas:
 
 | | A · intensidade | A · máximo | B · K-means |
 |---|---|---|---|
-| Dice no desenvolvimento (9) | 0,69 | 0,68 | 0,25 |
-| Dice na avaliação (54) | 0,56 | 0,55 | 0,28 |
-| Precisão / recall na avaliação | 0,64 / 0,55 | 0,63 / 0,54 | 0,50 / 0,24 |
-| Pixels FP nas boas da avaliação (treino / teste) | 1,3% / 2,7% | 1,6% / 2,6% | 0,1% / 0,05% |
+| Dice no desenvolvimento (9) | 0,69 | 0,68 | 0,17 |
+| Dice na avaliação (54) | 0,56 | 0,55 | 0,15 |
+| Precisão / recall na avaliação | 0,64 / 0,55 | 0,63 / 0,54 | 0,14 / 0,22 |
+| Pixels FP nas boas da avaliação (treino / teste) | 1,3% / 2,7% | 1,5% / 2,6% | 0,0% / 0,4% |
 
 A queda do desenvolvimento para a avaliação vem sobretudo de `broken_small` (0,77 → 0,52): o desenvolvimento tem só 3 por tipo.
 
 - **O Sobel e a histerese estão condicionados.** Se a morfologia (Fase 6) não limpar os componentes extras do Sobel, o pipeline volta ao mapa só de intensidade. A histerese triplica os pixels falsos nas boas (0,5% → 1,5% na calibração) e vaza pelos anéis em volta de contaminações grandes; a Fase 6 mede com e sem ela.
 - **Maior risco:** a parte escura das quebras grandes tem intensidade e textura parecidas com as da garrafa normal e não aparece em nenhum mapa. Se o fechamento morfológico e a histerese não resolverem, isso vira uma limitação documentada da abordagem por referência.
 - **Zonas (Fase 5a):** fronteiras e limiares por zona em `results/fase5a/zonas.csv`. Pela posição radial medida na Fase 1, `contamination` (0,11) cai no fundo, `broken_large` (0,44) no fim do fundo, perto da transição (0,46), e `broken_small` (0,60) no gargalo.
-- **Versão simplificada (Fase 5b):** julgar só a diferença para a média pela variação de cada zona perde 0,04 de Dice, mas marca um pouco menos as boas do teste (2,1% × 2,7% com histerese). O desvio por pixel continua.
+- **Versão simplificada (Fase 5b):** julgar só a diferença para a média pela variação de cada zona perde 0,05 de Dice, mas marca um pouco menos as boas do teste (2,1% × 2,7% com histerese). O desvio por pixel continua.
 - **Reprodutibilidade:** os números oficiais são os commitados em `results/`. Execuções em ambientes diferentes variam na terceira casa decimal por causa da interpolação do OpenCV. Por isso Dice, IoU e AUROC são reportados com duas casas.
 
 **Próximo:** Fase 6 (morfologia, Experimento 2), sobre o Método A com os dois mapas.
@@ -216,6 +217,7 @@ industrial-defect-detection/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
 │   ├── run_fase{1..5}.py    um script por fase (e a 5a e a 5b); grava em results/faseN/
+│   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
 ├── src/pdi_defeitos/
 │   ├── config.py            leitura do config.yaml
@@ -317,6 +319,7 @@ python scripts/run_fase4.py     # denoising e bordas    → results/fase4/
 python scripts/run_fase5a.py    # centro: Hough × Otsu  → results/fase5a/
 python scripts/run_fase5.py     # segmentação A × B     → results/fase5/
 python scripts/run_fase5b.py    # versão simplificada   → results/fase5b/
+python scripts/ajuste_hough.py  # ajuste do Hough       → results/fase5c/
 ```
 
 ## Como trabalhamos com o Git
