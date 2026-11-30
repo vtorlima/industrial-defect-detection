@@ -1,0 +1,4 @@
+variante,dice,precision,recall,cal_fp_frac,cal_components,dice_broken_large,dice_broken_small,dice_contamination,fp_fundo,fp_transição,fp_gargalo,fp_boca
+Fase 6 (oficial),0.7000,0.8058,0.6575,0.0048,0.3667,0.5141,0.7695,0.8164,0.0096,0.0043,0.0068,0.0016
+Etapa 1 (grade global),0.7460,0.8106,0.7318,0.0047,0.2667,0.5826,0.8242,0.8313,0.0098,0.0028,0.0053,0.0023
+Etapa 2 (percentis por zona),0.7565,0.8395,0.7194,0.0038,0.3000,0.5971,0.8263,0.8460,0.0041,0.0039,0.0049,0.0032

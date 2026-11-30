@@ -166,7 +166,14 @@ pipeline:
   hysteresis_low_percentile: 98.0         # Fase 5: histerese com limiar baixo = percentil 98 da calibração;
                                           #   Dice -> 0,687 e 0,681. Custo: pixels FP nas boas 0,5% -> 1,5%
                                           #   (Fase 6: o professor confirmou manter a histerese)
-  morphology: {open_r: 2, close_r: 3, min_area: 200}   # Fase 6, no mapa máximo (que fica): pixels marcados nas boas
-                                          #   de calibração 1,4% -> 0,5%; Dice no desenvolvimento 0,680 -> 0,700.
-                                          #   Na avaliação, o Dice cai 0,554 -> 0,541 (broken_large) e as boas
-                                          #   sem nada marcado vão de 4 para 56 de 79
+                                          #   Base das Fases 5 e 6; desde a Fase 6b vale `threshold_percentiles`
+  threshold_percentiles:                  # Fase 6b, Etapa 2: percentis (alto, baixo) por zona, na ordem de
+    high: [99.5, 99.9, 99.9, 99.5]        #   results/fase5a/zonas.csv (fundo, transição, gargalo, boca).
+    low: [99.5, 97.0, 98.0, 97.5]         #   Cada zona usa o orçamento de 0,5% das boas de calibração. No fundo,
+                                          #   alto = baixo (sem histerese): era a zona com mais falsos positivos
+                                          #   (0,98% da zona). Dice no desenvolvimento 0,746 -> 0,756
+  morphology: {open_r: 2, close_r: 10, min_area: 300}   # Fase 6b, Etapa 1 (antes, Fase 6: r=2, r=3, < 200 px):
+                                          #   o fechamento grande une os pedaços das quebras. Desenvolvimento:
+                                          #   Dice 0,700 -> 0,746 com o percentil global. Registro na avaliação
+                                          #   (6 -> 6b): Dice nas defeituosas 0,541 -> 0,634; boas sem nada
+                                          #   marcado 56 -> 63 de 79; contamination 0,64 -> 0,61

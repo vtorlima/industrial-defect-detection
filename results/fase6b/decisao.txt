@@ -1,0 +1,10 @@
+Fase 6b — decisão (regras do config.yaml, seção morphology_6b, fixadas antes de rodar)
+
+Etapa 1: 57 de 108 combinações respeitam <= 0.5% nas boas de calibração; maior Dice 0.754; vence a mais simples a até 0.01 dele.
+  Escolhida: limiar baixo p98, abertura r = 2, fechamento r = 10, remoção < 300 px.
+  Dice 0.746, precisão 0.811, recall 0.732; 0.47% marcado nas boas de calibração.
+  O fechamento escolhido fica dentro da grade (máximo testado: r = 15).
+
+Etapa 2 (só calibração, 2 rodada(s)): pares alto/baixo por zona: fundo 99.5/99.5, transição 99.9/97.0, gargalo 99.9/98.0, boca 99.5/97.5.
+  Dice no desenvolvimento 0.7460 -> 0.7565 (ganho +0.0104; mínimo exigido 0.01); pior variação por tipo +0.0021 (limite -0.01).
+  ADOTADA: fica a Etapa 2 (percentis por zona).

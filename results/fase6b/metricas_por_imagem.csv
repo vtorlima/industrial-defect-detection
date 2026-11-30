@@ -1,0 +1,285 @@
+variante,sample_id,role,split,defect_type,tp,fp,fn,fp_frac,n_pred_components,empty_pred,dice,iou,precision,recall
+Fase 6 (oficial),train/good/007,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/012,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/014,evaluation,train,good,0,1148,0,0.03129,2,0,,,,
+Fase 6 (oficial),train/good/021,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/024,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/026,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/029,evaluation,train,good,0,310,0,0.00845,1,0,,,,
+Fase 6 (oficial),train/good/031,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/032,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/033,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/045,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/046,evaluation,train,good,0,1179,0,0.03213,3,0,,,,
+Fase 6 (oficial),train/good/049,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/051,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/056,evaluation,train,good,0,693,0,0.01889,1,0,,,,
+Fase 6 (oficial),train/good/058,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/059,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/061,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/062,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/063,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/067,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/069,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/073,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/076,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/077,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/078,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/086,evaluation,train,good,0,261,0,0.00711,1,0,,,,
+Fase 6 (oficial),train/good/095,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/096,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/101,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/104,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/107,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/113,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/115,evaluation,train,good,0,212,0,0.00578,1,0,,,,
+Fase 6 (oficial),train/good/120,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/121,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/125,evaluation,train,good,0,560,0,0.01526,1,0,,,,
+Fase 6 (oficial),train/good/127,evaluation,train,good,0,230,0,0.00627,1,0,,,,
+Fase 6 (oficial),train/good/128,evaluation,train,good,0,776,0,0.02115,2,0,,,,
+Fase 6 (oficial),train/good/134,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/146,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/156,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/161,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/166,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/168,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/169,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/176,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/180,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/182,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/184,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/188,evaluation,train,good,0,1596,0,0.04350,2,0,,,,
+Fase 6 (oficial),train/good/191,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/192,evaluation,train,good,0,829,0,0.02259,1,0,,,,
+Fase 6 (oficial),train/good/193,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/198,evaluation,train,good,0,424,0,0.01156,1,0,,,,
+Fase 6 (oficial),train/good/201,evaluation,train,good,0,905,0,0.02466,2,0,,,,
+Fase 6 (oficial),train/good/204,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/207,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),train/good/208,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/broken_large/000,evaluation,test,broken_large,3656,680,3384,0.01853,2,0,0.64276,0.47358,0.84317,0.51932
+Fase 6 (oficial),test/broken_large/001,evaluation,test,broken_large,2833,2586,3374,0.07048,4,0,0.48736,0.32219,0.52279,0.45642
+Fase 6 (oficial),test/broken_large/002,evaluation,test,broken_large,2589,1816,7591,0.04949,5,0,0.35502,0.21582,0.58774,0.25432
+Fase 6 (oficial),test/broken_large/003,evaluation,test,broken_large,6366,5172,8577,0.14096,3,0,0.48080,0.31648,0.55174,0.42602
+Fase 6 (oficial),test/broken_large/004,evaluation,test,broken_large,1661,372,1034,0.01014,1,0,0.70262,0.54157,0.81702,0.61633
+Fase 6 (oficial),test/broken_large/005,development,test,broken_large,1724,192,958,0.00523,1,0,0.74989,0.59986,0.89979,0.64280
+Fase 6 (oficial),test/broken_large/006,evaluation,test,broken_large,2905,1419,6699,0.03867,4,0,0.41715,0.26354,0.67183,0.30248
+Fase 6 (oficial),test/broken_large/007,evaluation,test,broken_large,1466,31,9124,0.00084,5,0,0.24257,0.13803,0.97929,0.13843
+Fase 6 (oficial),test/broken_large/008,evaluation,test,broken_large,2042,513,6510,0.01398,3,0,0.36770,0.22526,0.79922,0.23877
+Fase 6 (oficial),test/broken_large/009,development,test,broken_large,1348,117,4382,0.00319,2,0,0.37470,0.23055,0.92014,0.23525
+Fase 6 (oficial),test/broken_large/010,evaluation,test,broken_large,1998,678,5286,0.01848,4,0,0.40120,0.25094,0.74664,0.27430
+Fase 6 (oficial),test/broken_large/011,evaluation,test,broken_large,1232,421,3672,0.01147,3,0,0.37578,0.23136,0.74531,0.25122
+Fase 6 (oficial),test/broken_large/012,evaluation,test,broken_large,853,112,4849,0.00305,1,0,0.25589,0.14671,0.88394,0.14960
+Fase 6 (oficial),test/broken_large/013,evaluation,test,broken_large,3826,421,5012,0.01147,4,0,0.58479,0.41322,0.90087,0.43290
+Fase 6 (oficial),test/broken_large/014,evaluation,test,broken_large,1154,1181,1936,0.03219,2,0,0.42544,0.27019,0.49422,0.37346
+Fase 6 (oficial),test/broken_large/015,evaluation,test,broken_large,1381,1041,4747,0.02837,5,0,0.32304,0.19263,0.57019,0.22536
+Fase 6 (oficial),test/broken_large/016,evaluation,test,broken_large,2919,440,6705,0.01199,4,0,0.44966,0.29004,0.86901,0.30330
+Fase 6 (oficial),test/broken_large/017,evaluation,test,broken_large,3434,1474,5798,0.04017,4,0,0.48571,0.32075,0.69967,0.37197
+Fase 6 (oficial),test/broken_large/018,evaluation,test,broken_large,4783,554,3803,0.01510,1,0,0.68706,0.52330,0.89620,0.55707
+Fase 6 (oficial),test/broken_large/019,development,test,broken_large,2769,2216,5508,0.06039,4,0,0.41758,0.26389,0.55547,0.33454
+Fase 6 (oficial),test/broken_small/000,evaluation,test,broken_small,273,92,309,0.00251,1,0,0.57656,0.40504,0.74795,0.46907
+Fase 6 (oficial),test/broken_small/001,evaluation,test,broken_small,813,573,156,0.01562,1,0,0.69045,0.52724,0.58658,0.83901
+Fase 6 (oficial),test/broken_small/002,development,test,broken_small,1624,238,753,0.00649,1,0,0.76622,0.62103,0.87218,0.68321
+Fase 6 (oficial),test/broken_small/003,evaluation,test,broken_small,1719,235,3553,0.00640,1,0,0.47578,0.31215,0.87973,0.32606
+Fase 6 (oficial),test/broken_small/004,evaluation,test,broken_small,1191,580,900,0.01581,2,0,0.61678,0.44590,0.67250,0.56958
+Fase 6 (oficial),test/broken_small/005,evaluation,test,broken_small,392,1213,601,0.03306,3,0,0.30177,0.17770,0.24424,0.39476
+Fase 6 (oficial),test/broken_small/006,evaluation,test,broken_small,897,631,868,0.01720,2,0,0.54479,0.37437,0.58704,0.50822
+Fase 6 (oficial),test/broken_small/007,evaluation,test,broken_small,510,159,870,0.00433,1,0,0.49780,0.33138,0.76233,0.36957
+Fase 6 (oficial),test/broken_small/008,evaluation,test,broken_small,88,2979,1321,0.08119,3,0,0.03932,0.02005,0.02869,0.06246
+Fase 6 (oficial),test/broken_small/009,evaluation,test,broken_small,817,122,728,0.00332,1,0,0.65781,0.49010,0.87007,0.52880
+Fase 6 (oficial),test/broken_small/010,evaluation,test,broken_small,1905,617,1106,0.01682,2,0,0.68860,0.52508,0.75535,0.63268
+Fase 6 (oficial),test/broken_small/011,evaluation,test,broken_small,546,111,713,0.00303,1,0,0.56994,0.39854,0.83105,0.43368
+Fase 6 (oficial),test/broken_small/012,evaluation,test,broken_small,1213,296,3897,0.00807,2,0,0.36652,0.22438,0.80384,0.23738
+Fase 6 (oficial),test/broken_small/013,evaluation,test,broken_small,1304,167,814,0.00455,1,0,0.72666,0.57068,0.88647,0.61568
+Fase 6 (oficial),test/broken_small/014,evaluation,test,broken_small,607,418,569,0.01139,2,0,0.55157,0.38080,0.59220,0.51616
+Fase 6 (oficial),test/broken_small/015,evaluation,test,broken_small,171,635,927,0.01731,2,0,0.17962,0.09867,0.21216,0.15574
+Fase 6 (oficial),test/broken_small/016,development,test,broken_small,1017,229,323,0.00624,1,0,0.78654,0.64818,0.81621,0.75896
+Fase 6 (oficial),test/broken_small/017,evaluation,test,broken_small,1333,1057,316,0.02881,3,0,0.66006,0.49261,0.55774,0.80837
+Fase 6 (oficial),test/broken_small/018,development,test,broken_small,2527,415,1218,0.01131,2,0,0.75579,0.60745,0.85894,0.67477
+Fase 6 (oficial),test/broken_small/019,evaluation,test,broken_small,829,479,1000,0.01305,2,0,0.52853,0.35919,0.63379,0.45325
+Fase 6 (oficial),test/broken_small/020,evaluation,test,broken_small,1123,885,1171,0.02412,2,0,0.52208,0.35326,0.55926,0.48954
+Fase 6 (oficial),test/broken_small/021,evaluation,test,broken_small,882,214,326,0.00583,1,0,0.76562,0.62025,0.80474,0.73013
+Fase 6 (oficial),test/contamination/000,evaluation,test,contamination,3662,417,1092,0.01136,1,0,0.82916,0.70818,0.89777,0.77030
+Fase 6 (oficial),test/contamination/001,development,test,contamination,3970,1075,733,0.02930,1,0,0.81453,0.68709,0.78692,0.84414
+Fase 6 (oficial),test/contamination/002,evaluation,test,contamination,1109,167,98,0.00455,1,0,0.89327,0.80713,0.86912,0.91881
+Fase 6 (oficial),test/contamination/003,evaluation,test,contamination,302,1,1418,0.00003,1,0,0.29857,0.17548,0.99670,0.17558
+Fase 6 (oficial),test/contamination/004,evaluation,test,contamination,0,919,1351,0.02505,2,0,0.00000,0.00000,0.00000,0.00000
+Fase 6 (oficial),test/contamination/005,evaluation,test,contamination,7518,842,538,0.02295,1,0,0.91594,0.84491,0.89928,0.93322
+Fase 6 (oficial),test/contamination/006,evaluation,test,contamination,10030,920,6,0.02507,1,0,0.95588,0.91548,0.91598,0.99940
+Fase 6 (oficial),test/contamination/007,development,test,contamination,2173,799,670,0.02178,1,0,0.74738,0.59665,0.73116,0.76433
+Fase 6 (oficial),test/contamination/008,evaluation,test,contamination,9320,859,1527,0.02341,2,0,0.88652,0.79617,0.91561,0.85922
+Fase 6 (oficial),test/contamination/009,evaluation,test,contamination,5103,257,3927,0.00700,2,0,0.70924,0.54948,0.95205,0.56512
+Fase 6 (oficial),test/contamination/010,development,test,contamination,7382,1717,156,0.04679,2,0,0.88742,0.79762,0.81130,0.97930
+Fase 6 (oficial),test/contamination/011,evaluation,test,contamination,9337,230,447,0.00627,1,0,0.96501,0.93239,0.97596,0.95431
+Fase 6 (oficial),test/contamination/012,evaluation,test,contamination,9917,1175,7,0.03202,1,0,0.94376,0.89350,0.89407,0.99929
+Fase 6 (oficial),test/contamination/013,evaluation,test,contamination,1297,717,1467,0.01954,3,0,0.54290,0.37259,0.64399,0.46925
+Fase 6 (oficial),test/contamination/014,evaluation,test,contamination,0,0,341,0.00000,0,1,0.00000,0.00000,0.00000,0.00000
+Fase 6 (oficial),test/contamination/015,evaluation,test,contamination,1833,686,905,0.01870,1,0,0.69736,0.53534,0.72767,0.66947
+Fase 6 (oficial),test/contamination/016,evaluation,test,contamination,8497,1135,1421,0.03093,3,0,0.86926,0.76875,0.88216,0.85673
+Fase 6 (oficial),test/contamination/017,evaluation,test,contamination,1608,290,2865,0.00790,1,0,0.50479,0.33760,0.84721,0.35949
+Fase 6 (oficial),test/contamination/018,evaluation,test,contamination,373,528,5,0.01439,1,0,0.58327,0.41170,0.41398,0.98677
+Fase 6 (oficial),test/contamination/019,evaluation,test,contamination,0,0,2179,0.00000,0,1,0.00000,0.00000,0.00000,0.00000
+Fase 6 (oficial),test/contamination/020,evaluation,test,contamination,9416,459,410,0.01251,1,0,0.95589,0.91551,0.95352,0.95827
+Fase 6 (oficial),test/good/000,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/001,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/002,evaluation,test,good,0,645,0,0.01758,2,0,,,,
+Fase 6 (oficial),test/good/003,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/004,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/005,evaluation,test,good,0,247,0,0.00673,1,0,,,,
+Fase 6 (oficial),test/good/006,evaluation,test,good,0,1305,0,0.03557,1,0,,,,
+Fase 6 (oficial),test/good/007,evaluation,test,good,0,471,0,0.01284,2,0,,,,
+Fase 6 (oficial),test/good/008,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/009,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/010,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/011,evaluation,test,good,0,270,0,0.00736,1,0,,,,
+Fase 6 (oficial),test/good/012,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/013,evaluation,test,good,0,299,0,0.00815,1,0,,,,
+Fase 6 (oficial),test/good/014,evaluation,test,good,0,208,0,0.00567,1,0,,,,
+Fase 6 (oficial),test/good/015,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/016,evaluation,test,good,0,455,0,0.01240,1,0,,,,
+Fase 6 (oficial),test/good/017,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6 (oficial),test/good/018,evaluation,test,good,0,1004,0,0.02736,2,0,,,,
+Fase 6 (oficial),test/good/019,evaluation,test,good,0,1620,0,0.04415,2,0,,,,
+Fase 6b,train/good/007,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/012,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/014,evaluation,train,good,0,1100,0,0.02998,1,0,,,,
+Fase 6b,train/good/021,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/024,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/026,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/029,evaluation,train,good,0,440,0,0.01199,1,0,,,,
+Fase 6b,train/good/031,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/032,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/033,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/045,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/046,evaluation,train,good,0,1290,0,0.03516,3,0,,,,
+Fase 6b,train/good/049,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/051,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/056,evaluation,train,good,0,695,0,0.01894,1,0,,,,
+Fase 6b,train/good/058,evaluation,train,good,0,407,0,0.01109,1,0,,,,
+Fase 6b,train/good/059,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/061,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/062,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/063,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/067,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/069,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/073,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/076,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/077,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/078,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/086,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/095,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/096,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/101,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/104,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/107,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/113,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/115,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/120,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/121,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/125,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/127,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/128,evaluation,train,good,0,431,0,0.01175,1,0,,,,
+Fase 6b,train/good/134,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/146,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/156,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/161,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/166,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/168,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/169,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/176,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/180,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/182,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/184,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/188,evaluation,train,good,0,1581,0,0.04309,2,0,,,,
+Fase 6b,train/good/191,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/192,evaluation,train,good,0,833,0,0.02270,1,0,,,,
+Fase 6b,train/good/193,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/198,evaluation,train,good,0,482,0,0.01314,1,0,,,,
+Fase 6b,train/good/201,evaluation,train,good,0,540,0,0.01472,1,0,,,,
+Fase 6b,train/good/204,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/207,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,train/good/208,evaluation,train,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/broken_large/000,evaluation,test,broken_large,5718,886,1322,0.02415,1,0,0.83817,0.72142,0.86584,0.81222
+Fase 6b,test/broken_large/001,evaluation,test,broken_large,3696,2576,2511,0.07021,1,0,0.59236,0.42081,0.58929,0.59546
+Fase 6b,test/broken_large/002,evaluation,test,broken_large,5610,1545,4570,0.04211,1,0,0.64725,0.47846,0.78407,0.55108
+Fase 6b,test/broken_large/003,evaluation,test,broken_large,8195,6072,6748,0.16549,1,0,0.56111,0.38996,0.57440,0.54842
+Fase 6b,test/broken_large/004,evaluation,test,broken_large,1846,357,849,0.00973,1,0,0.75378,0.60485,0.83795,0.68497
+Fase 6b,test/broken_large/005,development,test,broken_large,1841,230,841,0.00627,1,0,0.77467,0.63221,0.88894,0.68643
+Fase 6b,test/broken_large/006,evaluation,test,broken_large,5939,1265,3665,0.03448,1,0,0.70669,0.54642,0.82440,0.61839
+Fase 6b,test/broken_large/007,evaluation,test,broken_large,5699,387,4891,0.01055,2,0,0.68350,0.51918,0.93641,0.53815
+Fase 6b,test/broken_large/008,evaluation,test,broken_large,4693,886,3859,0.02415,2,0,0.66421,0.49725,0.84119,0.54876
+Fase 6b,test/broken_large/009,development,test,broken_large,1676,119,4054,0.00324,1,0,0.44545,0.28654,0.93370,0.29250
+Fase 6b,test/broken_large/010,evaluation,test,broken_large,3626,1024,3658,0.02791,1,0,0.60768,0.43645,0.77978,0.49780
+Fase 6b,test/broken_large/011,evaluation,test,broken_large,1431,509,3473,0.01387,1,0,0.41818,0.26436,0.73763,0.29180
+Fase 6b,test/broken_large/012,evaluation,test,broken_large,1509,109,4193,0.00297,1,0,0.41230,0.25968,0.93263,0.26464
+Fase 6b,test/broken_large/013,evaluation,test,broken_large,5376,514,3462,0.01401,1,0,0.73004,0.57485,0.91273,0.60828
+Fase 6b,test/broken_large/014,evaluation,test,broken_large,1275,837,1815,0.02281,2,0,0.49020,0.32468,0.60369,0.41262
+Fase 6b,test/broken_large/015,evaluation,test,broken_large,3275,714,2853,0.01946,2,0,0.64743,0.47866,0.82101,0.53443
+Fase 6b,test/broken_large/016,evaluation,test,broken_large,4927,495,4697,0.01349,4,0,0.65492,0.48691,0.90871,0.51195
+Fase 6b,test/broken_large/017,evaluation,test,broken_large,4145,1343,5087,0.03660,4,0,0.56318,0.39196,0.75528,0.44898
+Fase 6b,test/broken_large/018,evaluation,test,broken_large,7033,756,1553,0.02060,1,0,0.85899,0.75284,0.90294,0.81912
+Fase 6b,test/broken_large/019,development,test,broken_large,4056,1870,4221,0.05096,3,0,0.57115,0.39972,0.68444,0.49003
+Fase 6b,test/broken_small/000,evaluation,test,broken_small,357,97,225,0.00264,1,0,0.68919,0.52577,0.78634,0.61340
+Fase 6b,test/broken_small/001,evaluation,test,broken_small,837,675,132,0.01840,1,0,0.67473,0.50912,0.55357,0.86378
+Fase 6b,test/broken_small/002,development,test,broken_small,1768,368,609,0.01003,1,0,0.78351,0.64408,0.82772,0.74379
+Fase 6b,test/broken_small/003,evaluation,test,broken_small,2224,329,3048,0.00897,1,0,0.56843,0.39707,0.87113,0.42185
+Fase 6b,test/broken_small/004,evaluation,test,broken_small,1447,232,644,0.00632,1,0,0.76764,0.62290,0.86182,0.69201
+Fase 6b,test/broken_small/005,evaluation,test,broken_small,812,116,181,0.00316,1,0,0.84539,0.73219,0.87500,0.81772
+Fase 6b,test/broken_small/006,evaluation,test,broken_small,1015,637,750,0.01736,2,0,0.59409,0.42256,0.61441,0.57507
+Fase 6b,test/broken_small/007,evaluation,test,broken_small,913,168,467,0.00458,1,0,0.74197,0.58979,0.84459,0.66159
+Fase 6b,test/broken_small/008,evaluation,test,broken_small,633,2045,776,0.05573,4,0,0.30976,0.18327,0.23637,0.44925
+Fase 6b,test/broken_small/009,evaluation,test,broken_small,1117,126,428,0.00343,1,0,0.80129,0.66846,0.89863,0.72298
+Fase 6b,test/broken_small/010,evaluation,test,broken_small,1992,379,1019,0.01033,1,0,0.74025,0.58761,0.84015,0.66157
+Fase 6b,test/broken_small/011,evaluation,test,broken_small,603,115,656,0.00313,1,0,0.61002,0.43886,0.83983,0.47895
+Fase 6b,test/broken_small/012,evaluation,test,broken_small,2212,406,2898,0.01107,1,0,0.57246,0.40102,0.84492,0.43288
+Fase 6b,test/broken_small/013,evaluation,test,broken_small,1743,179,375,0.00488,1,0,0.86287,0.75882,0.90687,0.82295
+Fase 6b,test/broken_small/014,evaluation,test,broken_small,659,180,517,0.00491,1,0,0.65409,0.48599,0.78546,0.56037
+Fase 6b,test/broken_small/015,evaluation,test,broken_small,490,1006,608,0.02742,2,0,0.37779,0.23289,0.32754,0.44627
+Fase 6b,test/broken_small/016,development,test,broken_small,1154,219,186,0.00597,1,0,0.85072,0.74022,0.84050,0.86119
+Fase 6b,test/broken_small/017,evaluation,test,broken_small,1359,744,290,0.02028,2,0,0.72441,0.56791,0.64622,0.82414
+Fase 6b,test/broken_small/018,development,test,broken_small,3088,478,657,0.01303,1,0,0.84475,0.73123,0.86596,0.82457
+Fase 6b,test/broken_small/019,evaluation,test,broken_small,1093,1331,736,0.03627,1,0,0.51399,0.34589,0.45091,0.59759
+Fase 6b,test/broken_small/020,evaluation,test,broken_small,1159,419,1135,0.01142,1,0,0.59866,0.42720,0.73447,0.50523
+Fase 6b,test/broken_small/021,evaluation,test,broken_small,918,233,290,0.00635,1,0,0.77830,0.63706,0.79757,0.75993
+Fase 6b,test/contamination/000,evaluation,test,contamination,3251,205,1503,0.00559,1,0,0.79196,0.65558,0.94068,0.68385
+Fase 6b,test/contamination/001,development,test,contamination,3591,597,1112,0.01627,1,0,0.80778,0.67755,0.85745,0.76356
+Fase 6b,test/contamination/002,evaluation,test,contamination,1097,128,110,0.00349,1,0,0.90214,0.82172,0.89551,0.90886
+Fase 6b,test/contamination/003,evaluation,test,contamination,303,1,1417,0.00003,1,0,0.29941,0.17606,0.99671,0.17616
+Fase 6b,test/contamination/004,evaluation,test,contamination,0,1015,1351,0.02766,2,0,0.00000,0.00000,0.00000,0.00000
+Fase 6b,test/contamination/005,evaluation,test,contamination,7428,890,628,0.02426,1,0,0.90729,0.83032,0.89300,0.92205
+Fase 6b,test/contamination/006,evaluation,test,contamination,10033,705,3,0.01921,1,0,0.96592,0.93408,0.93435,0.99970
+Fase 6b,test/contamination/007,development,test,contamination,2425,546,418,0.01488,1,0,0.83419,0.71555,0.81622,0.85297
+Fase 6b,test/contamination/008,evaluation,test,contamination,9323,1137,1524,0.03099,2,0,0.87511,0.77795,0.89130,0.85950
+Fase 6b,test/contamination/009,evaluation,test,contamination,4867,474,4163,0.01292,2,0,0.67734,0.51210,0.91125,0.53898
+Fase 6b,test/contamination/010,development,test,contamination,7233,1375,305,0.03747,1,0,0.89595,0.81151,0.84026,0.95954
+Fase 6b,test/contamination/011,evaluation,test,contamination,9636,282,148,0.00769,1,0,0.97817,0.95728,0.97157,0.98487
+Fase 6b,test/contamination/012,evaluation,test,contamination,9924,2096,0,0.05712,1,0,0.90448,0.82562,0.82562,1.00000
+Fase 6b,test/contamination/013,evaluation,test,contamination,1382,746,1382,0.02033,2,0,0.56500,0.39373,0.64944,0.50000
+Fase 6b,test/contamination/014,evaluation,test,contamination,0,0,341,0.00000,0,1,0.00000,0.00000,0.00000,0.00000
+Fase 6b,test/contamination/015,evaluation,test,contamination,1059,668,1679,0.01821,1,0,0.47436,0.31092,0.61320,0.38678
+Fase 6b,test/contamination/016,evaluation,test,contamination,8464,2661,1454,0.07252,1,0,0.80445,0.67287,0.76081,0.85340
+Fase 6b,test/contamination/017,evaluation,test,contamination,1450,229,3023,0.00624,1,0,0.47139,0.30838,0.86361,0.32417
+Fase 6b,test/contamination/018,evaluation,test,contamination,377,1162,1,0.03167,2,0,0.39332,0.24481,0.24496,0.99735
+Fase 6b,test/contamination/019,evaluation,test,contamination,0,0,2179,0.00000,0,1,0.00000,0.00000,0.00000,0.00000
+Fase 6b,test/contamination/020,evaluation,test,contamination,9469,574,357,0.01564,1,0,0.95314,0.91048,0.94285,0.96367
+Fase 6b,test/good/000,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/001,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/002,evaluation,test,good,0,943,0,0.02570,2,0,,,,
+Fase 6b,test/good/003,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/004,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/005,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/006,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/007,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/008,evaluation,test,good,0,346,0,0.00943,1,0,,,,
+Fase 6b,test/good/009,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/010,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/011,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/012,evaluation,test,good,0,817,0,0.02227,1,0,,,,
+Fase 6b,test/good/013,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/014,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/015,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/016,evaluation,test,good,0,423,0,0.01153,1,0,,,,
+Fase 6b,test/good/017,evaluation,test,good,0,0,0,0.00000,0,1,,,,
+Fase 6b,test/good/018,evaluation,test,good,0,904,0,0.02464,1,0,,,,
+Fase 6b,test/good/019,evaluation,test,good,0,2623,0,0.07149,1,0,,,,

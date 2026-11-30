@@ -154,10 +154,12 @@ def main() -> int:
     n_rounds = rnd
 
     # --- Comparação no desenvolvimento e adoção -------------------------------------------------
-    off = pl["morphology"]
+    # A escolha da Fase 6 vem do CSV dela (a seção `pipeline` passa a guardar a da Fase 6b)
+    g6 = pd.read_csv(cfg["root"] / "results" / "fase6" / "grade_desenvolvimento.csv")
+    off = g6[g6.escolhida].iloc[0]
     variants = {
-        "Fase 6 (oficial)": ([q_high] * nz, [pl["hysteresis_low_percentile"]] * nz, off["open_r"], off["close_r"],
-                             off["min_area"]),
+        "Fase 6 (oficial)": ([q_high] * nz, [pl["hysteresis_low_percentile"]] * nz, int(off.abertura_r),
+                             int(off.fechamento_r), int(off.area_min)),
         "Etapa 1 (grade global)": ([q_high] * nz, [lp1] * nz, o1, c1, a1),
         "Etapa 2 (percentis por zona)": (hp, lw, o1, c1, a1),
     }
@@ -213,8 +215,8 @@ def main() -> int:
          if on_border else f"  O fechamento escolhido fica dentro da grade (máximo testado: r = {max(mc['close_r'])})."),
         "",
         f"Etapa 2 (só calibração, {n_rounds} rodada(s)): pares alto/baixo por zona: {pairs_txt}.",
-        f"  Dice no desenvolvimento {e1.dice:.3f} -> {e2.dice:.3f} (ganho {gain:+.3f}; mínimo exigido {tie}); "
-        f"pior variação por tipo {worst:+.3f} (limite -{tie}).",
+        f"  Dice no desenvolvimento {e1.dice:.4f} -> {e2.dice:.4f} (ganho {gain:+.4f}; mínimo exigido {tie}); "
+        f"pior variação por tipo {worst:+.4f} (limite -{tie}).",
         f"  {'ADOTADA' if adopt else 'NÃO ADOTADA'}: fica a {chosen}.",
     ]
     (out_dir / "decisao.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
