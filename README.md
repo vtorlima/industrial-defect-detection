@@ -125,6 +125,7 @@ morfologia decide entre eles.
 | 4 | Bordas | **Sobel:** z da magnitude do gradiente, combinado pelo máximo com o z de intensidade. **Canny descartado** | Pela regra pré-definida (ganho > 0,01 na média das quebras sem perder > 0,01 em contamination), o máximo foi aprovado: +0,024 em `broken_large`. Custa ~3× mais componentes espúrios. No Canny, 82 a 85% das bordas novas ficam fora dos defeitos |
 | 5a | Centro e zonas (orientação do professor) | **Centro continua pelo Otsu**: o Hough de círculos foi testado e reprovado. **Zonas** fixas pelos trechos calmos do perfil radial do gradiente de μ: fundo (r < 52 px), transição (52 a 64,5), gargalo (64,5 a 80,5) e boca (80,5 até a ROI) | Pelo critério da Fase 3, o Hough piora o σ mediano nos anéis (10,71 a 256 px e 10,29 na resolução original × 9,81), acima da margem de empate de 2%, e só ganha do Otsu em 30 a 35% das imagens. O passo do acumulador (1 px) é maior que o movimento da garrafa (0,6 px). As zonas saem iguais com o limiar do trecho calmo entre 8 e 15; em cada garrafa sozinha, só 27 de 120 repetem as fronteiras, o que confirma que elas devem vir da média |
 | 5 | Segmentação (Exp. 1) | **Método A**: limiar calibrado **por zona** (venceu o único) + **histerese** com limiar baixo no percentil 98 da calibração. B (K-means sobre L, a, b, desvio local 5×5 e raio normalizado, k = 6) fica muito atrás | Pergunta: é preciso um modelo do normal, ou o defeito se destaca dentro da própria imagem? Como o recall está baixo (0,53) e a precisão alta, a histerese deve recuperar a parte do defeito que o limiar perde. Com o limiar único, a boca tem 0,70% dos pixels de calibração acima dele e a transição 0,09% (o esperado seria 0,5% em cada zona). Resultado: o limiar por zona sobe o Dice em 0,012 a 0,016, e a histerese em mais 0,03, com custo de 3× pixels falsos nas boas. O K-means não acha a parte que não destoa da própria imagem (Dice ≈ 0 em `broken_large`): **o modelo do normal é necessário** |
+| 5b | Versão simplificada (sugestão do professor) | **Mantido o mapa z** (desvio por pixel). Testada a diferença D = \|I − μ\| julgada só pela variação de cada zona: percentil por zona, média + 3 desvios por zona e Otsu por zona | Com o mesmo limiar por zona e a mesma histerese, o Dice no desenvolvimento cai de 0,687 para 0,646, quase tudo nas quebras (broken_large 0,555 → 0,461); contaminação empata. Dentro de uma zona o desvio por pixel varia muito (boca: mediana 7,4, p95 12,0), e um desvio só para a zona fica frouxo entre os anéis. O Otsu por zona marca 27% das garrafas boas |
 | 6 | Morfologia (Exp. 2) | Abertura e fechamento com disco de raio 1 a 3; remoção de componentes com A_min < 378 px | A abertura tira arcos finos dos anéis, o fechamento une fragmentos das quebras. Fica o mapa com menos FP e recall igual ou maior depois da limpeza |
 | 8 | Atributos | Calculados sobre a **máscara prevista**, nunca sobre a GT (exceto no teste do oráculo) | Usar a GT esconderia os erros da segmentação |
 | 9 | Classificação (Exp. 3 e 4) | SVM RBF × Random Forest, `class_weight="balanced"`; regra trivial "máscara não vazia" como referência | Mede quanto o classificador acrescenta à segmentação. A regra trivial só faz sentido depois da morfologia, porque no baseline nenhuma imagem sai com máscara vazia |
@@ -194,6 +195,7 @@ A queda do desenvolvimento para a avaliação vem sobretudo de `broken_small` (0
 - **O Sobel e a histerese estão condicionados.** Se a morfologia (Fase 6) não limpar os componentes extras do Sobel, o pipeline volta ao mapa só de intensidade. A histerese triplica os pixels falsos nas boas (0,5% → 1,5% na calibração) e vaza pelos anéis em volta de contaminações grandes; a Fase 6 mede com e sem ela.
 - **Maior risco:** a parte escura das quebras grandes tem intensidade e textura parecidas com as da garrafa normal e não aparece em nenhum mapa. Se o fechamento morfológico e a histerese não resolverem, isso vira uma limitação documentada da abordagem por referência.
 - **Zonas (Fase 5a):** fronteiras e limiares por zona em `results/fase5a/zonas.csv`. Pela posição radial medida na Fase 1, `contamination` (0,11) cai no fundo, `broken_large` (0,44) no fim do fundo, perto da transição (0,46), e `broken_small` (0,60) no gargalo.
+- **Versão simplificada (Fase 5b):** julgar só a diferença para a média pela variação de cada zona perde 0,04 de Dice, mas marca um pouco menos as boas do teste (2,1% × 2,7% com histerese). O desvio por pixel continua.
 - **Reprodutibilidade:** os números oficiais são os commitados em `results/`. Execuções em ambientes diferentes variam na terceira casa decimal por causa da interpolação do OpenCV. Por isso Dice, IoU e AUROC são reportados com duas casas.
 
 **Próximo:** Fase 6 (morfologia, Experimento 2), sobre o Método A com os dois mapas.
@@ -213,7 +215,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..5}.py    um script por fase (e a 5a); grava em results/faseN/
+│   ├── run_fase{1..5}.py    um script por fase (e a 5a e a 5b); grava em results/faseN/
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
 ├── src/pdi_defeitos/
 │   ├── config.py            leitura do config.yaml
@@ -224,7 +226,7 @@ industrial-defect-detection/
 │   ├── preprocess.py        filtros, Sobel por convolução em NumPy, bordas novas do Canny
 │   ├── metrics.py           Dice, IoU, precisão, recall, componentes
 │   ├── pipeline.py          carregamento alinhado e protocolo único de avaliação (`evaluate_map`, `evaluate_masks`)
-│   ├── segment.py           limiar único ou por zona, histerese e K-means
+│   ├── segment.py           limiar único, por zona (percentil, média + k desvios, Otsu), histerese e K-means
 │   └── viz.py               galerias, painéis de figuras e gráficos de resultados
 ├── results/faseN/           CSVs e figuras de cada fase
 └── tests/                   testes automáticos (rodam sem o dataset)
@@ -314,6 +316,7 @@ python scripts/run_fase3.py     # referência e baseline → results/fase3/
 python scripts/run_fase4.py     # denoising e bordas    → results/fase4/
 python scripts/run_fase5a.py    # centro: Hough × Otsu  → results/fase5a/
 python scripts/run_fase5.py     # segmentação A × B     → results/fase5/
+python scripts/run_fase5b.py    # versão simplificada   → results/fase5b/
 ```
 
 ## Como trabalhamos com o Git

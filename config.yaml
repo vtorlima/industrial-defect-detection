@@ -93,6 +93,13 @@ segmentation:
     n_init: 3                         # reinícios do K-means (fica o de menor inércia)
     fit_stride: 4                     # ajusta em 1 de cada 4 pixels da ROI e rotula todos (velocidade)
 
+# Fase 5b — versão simplificada sugerida pelo professor (scripts/run_fase5b.py): subtrair a garrafa
+# média e julgar a diferença D = |I - mu| com a média e o desvio de D em cada zona, sem o desvio por pixel.
+# Regra fixada antes de rodar: com o mesmo limiar por zona e a mesma histerese, D substitui o mapa z se o
+# Dice no desenvolvimento cair menos que decision_tie (empate -> vence o mais simples, D).
+simplified:
+  sigma_k: 3.0                        # limiar paramétrico: média + 3 desvios de D na zona (boas de calibração)
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   denoise: {method: gaussian, sigma: 2}   # Fase 4: AUROC 0,83 -> 0,89; empate com sigma=3 vence o menor
