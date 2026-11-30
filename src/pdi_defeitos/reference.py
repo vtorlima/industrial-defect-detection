@@ -13,6 +13,8 @@ Centro da garrafa (Fase 5a). O alinhamento precisa do centro de cada garrafa. H�
 duas formas de medi-lo: o centroide do objeto separado por Otsu (`object_disk`,
 usado desde a Fase 3) e o círculo da silhueta pela transformada de Hough
 (`find_center`), proposta pelo professor por não se deslocar com uma mancha.
+Desde a Fase 5c, o pipeline usa o Hough na imagem original seguido de um ajuste
+fino do círculo (`center_at_size`); o Otsu fica como plano B.
 
 Zonas da garrafa (Fase 5a). Depois de alinhar, os anéis caem no mesmo raio em todas
 as garrafas, e na garrafa média eles são nítidos. O perfil radial do gradiente de mu
@@ -55,29 +57,72 @@ def align_to(gray: np.ndarray, target: tuple[float, float], mask: np.ndarray | N
 
 
 def find_center(gray: np.ndarray, sigma: float, dp: float, param1: float, param2: float,
-                radius_tol: float) -> tuple[float, float, float, str]:
+                radius_lo: float, radius_hi: float, refine_band: float = 0.0,
+                canny: tuple[float, float] = (30, 50), refine_iters: int = 3) -> tuple[float, float, float, str]:
     """Centro (x, y) e raio da silhueta da garrafa por Hough de círculos, com plano B.
 
     Ordem: Gaussiano de desvio `sigma` -> HoughCircles (método do gradiente). O raio
-    procurado fica em [1 - radius_tol, 1 + radius_tol] x o raio equivalente do Otsu,
-    para o Hough achar só a silhueta externa, e não os anéis internos.
+    procurado fica em [radius_lo, radius_hi] x o raio equivalente do Otsu, para o Hough
+    achar só a silhueta externa, e não os anéis internos. Tudo na escala da imagem dada.
 
     param1 = limiar alto do Canny interno do OpenCV; param2 = votos mínimos no
     acumulador. dp = resolução do acumulador (1 = a da imagem).
 
+    refine_band > 0: depois do Hough, ajusta um círculo (`refine_circle`) às bordas do
+    Canny a menos de refine_band pixels do círculo achado. O Hough dá o círculo certo
+    em passos de 1 pixel; o ajuste leva o centro para frações de pixel.
+
     Plano B: sem círculo, devolve o centroide do Otsu. O 4º valor diz qual método
-    deu o centro ("hough" ou "otsu_fallback"), para o uso do plano B ser contado.
+    deu o centro ("hough", "hough_ajustado" ou "otsu_fallback").
     """
     ox, oy, orad = object_disk(gray)
+    blurred = denoise(gray, "gaussian", sigma=sigma)
     circles = cv2.HoughCircles(
-        denoise(gray, "gaussian", sigma=sigma), cv2.HOUGH_GRADIENT, dp=dp, minDist=max(gray.shape),
+        blurred, cv2.HOUGH_GRADIENT, dp=dp, minDist=max(gray.shape),
         param1=param1, param2=param2,
-        minRadius=int(np.floor(orad * (1 - radius_tol))), maxRadius=int(np.ceil(orad * (1 + radius_tol))),
+        minRadius=int(np.floor(orad * radius_lo)), maxRadius=int(np.ceil(orad * radius_hi)),
     )
     if circles is None:
         return ox, oy, orad, "otsu_fallback"
     cx, cy, r = (float(v) for v in circles[0][0])
-    return cx, cy, r, "hough"
+    if refine_band <= 0:
+        return cx, cy, r, "hough"
+    cx, cy, r = refine_circle(blurred, (cx, cy, r), refine_band, canny, refine_iters)
+    return cx, cy, r, "hough_ajustado"
+
+
+def refine_circle(blurred: np.ndarray, circle: tuple[float, float, float], band: float,
+                  canny: tuple[float, float], iters: int) -> tuple[float, float, float]:
+    """Ajuste de círculo por mínimos quadrados (método de Kasa) às bordas perto de `circle`.
+
+    Bordas = Canny(canny[0], canny[1]) da imagem já suavizada. A cada iteração ficam só as
+    bordas a menos de `band` pixels do círculo atual, e o círculo é reajustado a elas:
+    x^2 + y^2 = 2 a x + 2 b y + c, linear em (a, b, c), com raio sqrt(c + a^2 + b^2).
+    Uma faixa estreita deixa de fora os anéis internos, que estão alguns pixels para dentro.
+    """
+    edges = cv2.Canny(blurred.astype(np.uint8) if blurred.dtype != np.uint8 else blurred, canny[0], canny[1])
+    ys, xs = np.nonzero(edges)
+    xs, ys = xs.astype(np.float64), ys.astype(np.float64)
+    cx, cy, r = circle
+    for _ in range(iters):
+        sel = np.abs(np.hypot(xs - cx, ys - cy) - r) < band
+        if sel.sum() < 50:
+            break
+        a = np.column_stack([2 * xs[sel], 2 * ys[sel], np.ones(sel.sum())])
+        cx, cy, c = np.linalg.lstsq(a, xs[sel] ** 2 + ys[sel] ** 2, rcond=None)[0]
+        r = float(np.sqrt(c + cx ** 2 + cy ** 2))
+    return float(cx), float(cy), r
+
+
+def center_at_size(full_gray: np.ndarray, size: int, params: dict) -> tuple[float, float, float, str]:
+    """`find_center` na imagem original e o resultado convertido para a imagem de `size` px.
+
+    Os parâmetros de `params` estão na escala da imagem original. A conversão de
+    coordenadas segue a do cv2.resize: centro de pixel x -> (x + 0,5) / k - 0,5.
+    """
+    k = full_gray.shape[0] / size
+    cx, cy, r, method = find_center(full_gray, **params)
+    return (cx + 0.5) / k - 0.5, (cy + 0.5) / k - 0.5, r / k, method
 
 
 def circular_roi(shape: tuple[int, int], center: tuple[float, float], radius: float) -> np.ndarray:

@@ -13,8 +13,8 @@ from sklearn.metrics import roc_auc_score
 from tqdm import tqdm
 
 from . import metrics
-from .io import list_samples, load_sample
-from .reference import circular_roi, translate
+from .io import list_samples, load_image, load_sample
+from .reference import center_at_size, circular_roi, translate
 from .segment import calibrate_threshold
 from .split import load_partition
 from .stats import object_disk
@@ -23,7 +23,7 @@ from .stats import object_disk
 @dataclass
 class Dataset:
     """Imagens em cinza (uint8, 256 px, NÃO alinhadas), máscaras GT e o deslocamento
-    que alinha cada garrafa ao centro médio da referência."""
+    que alinha cada garrafa ao centro médio da referência (centro por `bottle_center`)."""
 
     part: pd.DataFrame
     gray: dict[str, np.ndarray]
@@ -49,6 +49,22 @@ class Dataset:
         return translate(self.gt[sid], dx, dy, is_mask=True)
 
 
+def bottle_center(row, gray: np.ndarray, cfg: dict) -> tuple[float, float, float]:
+    """Centro (x, y) da garrafa na imagem `gray` (já reduzida) e raio equivalente do Otsu.
+
+    O método vem de cfg["pipeline"]["center"]: "otsu" (centroide, Fases 3 a 5b) ou
+    "hough" (Hough na imagem original + ajuste fino do círculo, Fase 5c, parâmetros em
+    cfg["center"]["adotado"]). O raio continua sendo o do Otsu: só o centro muda, e a ROI
+    e as zonas mantêm a mesma escala.
+    """
+    ox, oy, orad = object_disk(gray)
+    if cfg["pipeline"]["center"] == "otsu":
+        return ox, oy, orad
+    full = cv2.cvtColor(load_image(row.image_path), cv2.COLOR_RGB2GRAY)
+    cx, cy, _, _ = center_at_size(full, gray.shape[0], cfg["center"]["adotado"])
+    return cx, cy, orad
+
+
 def load_dataset(cfg: dict) -> Dataset:
     size = cfg["image"]["size"]
     part = load_partition(cfg["root"] / "results" / "fase2" / "particao.csv", list_samples(cfg["category_dir"]))
@@ -57,7 +73,7 @@ def load_dataset(cfg: dict) -> Dataset:
         img, mask = load_sample(row, size=size)
         gray[row.sample_id] = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
         gt[row.sample_id] = mask
-        disk[row.sample_id] = object_disk(gray[row.sample_id])
+        disk[row.sample_id] = bottle_center(row, gray[row.sample_id], cfg)
     ref = part.loc[part.role == "reference", "sample_id"]
     target = tuple(np.mean([disk[i][:2] for i in ref], axis=0))
     radius = float(np.mean([disk[i][2] for i in ref]))

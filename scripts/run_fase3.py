@@ -36,9 +36,10 @@ from tqdm import tqdm
 from pdi_defeitos import metrics, viz
 from pdi_defeitos.config import load_config
 from pdi_defeitos.io import list_samples, load_sample
-from pdi_defeitos.reference import ReferenceModel, align_to, otsu_threshold
+from pdi_defeitos.pipeline import bottle_center
+from pdi_defeitos.reference import ReferenceModel, otsu_threshold, translate
 from pdi_defeitos.split import load_partition
-from pdi_defeitos.stats import object_disk, radial_distance
+from pdi_defeitos.stats import radial_distance
 
 
 def main() -> int:
@@ -55,7 +56,7 @@ def main() -> int:
         img, mask = load_sample(row, size=size)
         gray[row.sample_id] = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
         gt[row.sample_id] = mask
-        disk[row.sample_id] = object_disk(gray[row.sample_id])
+        disk[row.sample_id] = bottle_center(row, gray[row.sample_id], cfg)
 
     ref_ids = part.loc[part.role == "reference", "sample_id"].tolist()
     target = tuple(np.mean([disk[i][:2] for i in ref_ids], axis=0))
@@ -64,8 +65,8 @@ def main() -> int:
     def prepared(sid: str, align: bool):
         if not align:
             return gray[sid].astype(np.float64), gt[sid]
-        g, m, _ = align_to(gray[sid], target, gt[sid])
-        return g.astype(np.float64), m
+        dx, dy = target[0] - disk[sid][0], target[1] - disk[sid][1]
+        return translate(gray[sid], dx, dy).astype(np.float64), translate(gt[sid], dx, dy, is_mask=True)
 
     # 2. Modelos de referência com e sem alinhamento
     models = {}

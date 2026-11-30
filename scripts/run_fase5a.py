@@ -14,6 +14,8 @@ Métodos comparados (uma mudança por vez: só a forma de achar o centro):
   hough_original  find_center na imagem original (900 px), Gaussiano na mesma escala;
                   o acumulador fica 3,5x mais fino. Separa "o Hough é pior" de
                   "a grade do acumulador é grossa demais"
+  hough_ajustado  o Hough ajustado na Fase 5c (scripts/ajuste_hough.py), na imagem original
+                  e com ajuste fino do círculo: o centro que o pipeline usa desde a Fase 5c
 
 Critério (fixado antes de rodar, no config.yaml, seção `center`): o mesmo da Fase 3,
 sigma mediano nos anéis (0,5 <= r < 0,95) depois de alinhar as 120 de referência, com
@@ -24,8 +26,8 @@ de robustez. O plano B não pode passar de `max_fallback_frac` das imagens.
 Robustez, por imagem: mediana de |I - mu| nos anéis, cada método com a sua própria mu.
 Só imagens fora da avaliação entram na contagem; a avaliação é registrada, não usada.
 
-Zonas (depois da decisão do centro; o Hough foi reprovado, então o centro é o do Otsu,
-o mesmo de `pipeline.load_dataset`): Gaussiano do pipeline, alinhamento, mu das 120 de
+Zonas (depois da decisão do centro, com o centro de `pipeline.load_dataset`: o do Otsu até
+a Fase 5b, o Hough ajustado desde a Fase 5c): Gaussiano do pipeline, alinhamento, mu das 120 de
 referência e o perfil radial do gradiente de mu. Os trechos calmos do perfil separam as
 zonas (`reference.zone_edges`), calculadas uma vez só, na média. Por zona, registra-se a
 variação natural e quantos pixels das 30 de calibração passam o limiar único da Fase 3,
@@ -49,7 +51,7 @@ from pdi_defeitos.config import load_config
 from pdi_defeitos.io import list_samples, load_image
 from pdi_defeitos.pipeline import load_dataset
 from pdi_defeitos.preprocess import denoise, sobel_magnitude
-from pdi_defeitos.reference import (ReferenceModel, find_center, radial_gradient_profile, ring_radii, translate,
+from pdi_defeitos.reference import (ReferenceModel, center_at_size, find_center, radial_gradient_profile, ring_radii, translate,
                                     zone_edges, zone_map)
 from pdi_defeitos.split import load_partition
 from pdi_defeitos.stats import object_disk, radial_distance
@@ -69,7 +71,7 @@ def main() -> int:
     ref_ids = part.loc[part.role == "reference", "sample_id"].tolist()
 
     # 1. Centro de cada garrafa pelos três métodos
-    gray, centers, used = {}, {m: {} for m in ("otsu", "hough", "hough_original")}, {}
+    gray, centers, used = {}, {m: {} for m in ("otsu", "hough", "hough_original", "hough_ajustado")}, {}
     for _, row in tqdm(part.iterrows(), total=len(part), desc="centros"):
         # 256 px exatamente como nas Fases 3 e 4 (reduz em RGB, depois converte)
         g = cv2.cvtColor(load_image(row.image_path, size=size), cv2.COLOR_RGB2GRAY)
@@ -82,6 +84,8 @@ def main() -> int:
         cx, cy, r, used[("hough_original", sid)] = find_center(full, sigma=sigma * k, **cc["hough"])
         # Centro de pixel em 900 px -> 256 px (mesma convenção do cv2.resize)
         centers["hough_original"][sid] = ((cx + 0.5) / k - 0.5, (cy + 0.5) / k - 0.5, r / k)
+        *c, used[("hough_ajustado", sid)] = center_at_size(full, size, cc["adotado"])
+        centers["hough_ajustado"][sid] = tuple(c)
 
     # Regiões com o mesmo raio para todos os métodos (o do Otsu, como na Fase 3)
     radius = float(np.mean([centers["otsu"][i][2] for i in ref_ids]))
@@ -108,7 +112,7 @@ def main() -> int:
     tab["dif_rel_otsu"] = tab.apply(lambda r: r.std_mediano / tab[(tab.metodo == "otsu") & (tab.regiao == r.regiao)].std_mediano.iloc[0] - 1, axis=1)
     adopt = {m: bool(ring_std[m] <= ring_std["otsu"] * (1 + cc["tie_rel"])
                      and tab[tab.metodo == m].plano_b_frac.iloc[0] <= cc["max_fallback_frac"])
-             for m in ("hough", "hough_original")}
+             for m in ("hough", "hough_original", "hough_ajustado")}
     tab["aprovado"] = tab.metodo.map(adopt)
     tab.to_csv(out_dir / "centro.csv", index=False, float_format="%.4f", lineterminator="\n")
 
@@ -118,7 +122,7 @@ def main() -> int:
         per[f"{m}_x"] = per.sample_id.map(lambda s: cen[s][0])
         per[f"{m}_y"] = per.sample_id.map(lambda s: cen[s][1])
         per[f"{m}_residuo"] = per.sample_id.map(residual[m])
-    for m in ("hough", "hough_original"):
+    for m in ("hough", "hough_original", "hough_ajustado"):
         per[f"{m}_metodo"] = per.sample_id.map(lambda s: used[(m, s)])
         per[f"{m}_dist_otsu"] = np.hypot(per[f"{m}_x"] - per.otsu_x, per[f"{m}_y"] - per.otsu_y)
     per.to_csv(out_dir / "centros_por_imagem.csv", index=False, float_format="%.4f", lineterminator="\n")
@@ -133,7 +137,7 @@ def main() -> int:
         print(f"   {m}: {'APROVADO' if ok else 'reprovado'} (anéis {ring_std[m]:.3f} × Otsu {ring_std['otsu']:.3f})")
     fit = per[mask_eval.values]
     print(f"\n2) Robustez por imagem (fora da avaliação, {len(fit)} imagens): resíduo nos anéis menor que o do Otsu em")
-    for m in ("hough", "hough_original"):
+    for m in ("hough", "hough_original", "hough_ajustado"):
         better = (fit[f"{m}_residuo"] < fit.otsu_residuo).sum()
         print(f"   {m}: {better} imagens ({better / len(fit):.0%}); distância ao centro do Otsu: "
               f"mediana {fit[f'{m}_dist_otsu'].median():.2f} px, máxima {fit[f'{m}_dist_otsu'].max():.2f} px")
@@ -141,7 +145,7 @@ def main() -> int:
     if len(ex):
         e = ex.iloc[0]
         print("\n3) Exemplo citado pelo professor (avaliação; só registro): test/contamination/013")
-        for m in ("hough", "hough_original"):
+        for m in ("hough", "hough_original", "hough_ajustado"):
             print(f"   {m}: {e[f'{m}_dist_otsu']:.2f} px do Otsu; resíduo {e[f'{m}_residuo']:.2f} × Otsu {e.otsu_residuo:.2f}")
 
     zones_step(cfg, out_dir)

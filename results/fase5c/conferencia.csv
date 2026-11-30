@@ -1,0 +1,5 @@
+metodo,sigma_aneis_ref,sigma_aneis_cal
+otsu,9.8058,9.5339
+hough puro (melhor),9.7572,9.6426
+escolhido,9.5696,9.4223
+Hough da Fase 5a + ajuste,9.8315,9.5003

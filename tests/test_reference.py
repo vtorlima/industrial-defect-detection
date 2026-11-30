@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from pdi_defeitos import reference
-from pdi_defeitos.reference import (ReferenceModel, align_to, circular_roi, find_center, otsu_threshold,
+from pdi_defeitos.reference import (ReferenceModel, align_to, center_at_size, circular_roi, find_center, otsu_threshold,
                                     radial_gradient_profile, ring_radii, translate, zone_edges, zone_map)
 from pdi_defeitos.stats import object_disk
 
@@ -59,7 +59,7 @@ def test_otsu_on_real_values_separates_modes():
     assert abs(int((v >= t).sum()) - 500) <= 5  # separa os dois modos (500 valores altos)
 
 
-HOUGH = dict(sigma=2.0, dp=1, param1=60, param2=30, radius_tol=0.03)
+HOUGH = dict(sigma=2.0, dp=1, param1=60, param2=30, radius_lo=0.97, radius_hi=1.03)
 
 
 def test_find_center_finds_the_silhouette():
@@ -117,3 +117,31 @@ def test_zone_edges_ignore_short_calm_and_beyond_roi():
 def test_zone_map_labels_by_radius():
     z = zone_map((21, 21), (10.0, 10.0), [3.5, 7.5])
     assert z[10, 10] == 0 and z[10, 15] == 1 and z[10, 20] == 2 and z[0, 0] == 2
+
+
+def _soft_disk(size, center, radius, scale=8):
+    """Disco escuro em fundo branco com borda suave (supersampling): centro em fração de pixel."""
+    big = np.full((size * scale, size * scale), 255, np.uint8)
+    cv2.circle(big, (round((center[0] + 0.5) * scale - 0.5), round((center[1] + 0.5) * scale - 0.5)),
+               round(radius * scale), 40, -1)
+    return cv2.resize(big, (size, size), interpolation=cv2.INTER_AREA)
+
+
+def test_refined_hough_reaches_subpixel_accuracy():
+    img = _soft_disk(256, (127.3, 126.6), 100)
+    params = dict(sigma=2.0, dp=1, param1=60, param2=30, radius_lo=0.97, radius_hi=1.03)
+    hx, hy, _, m0 = find_center(img, **params)
+    cx, cy, r, m1 = find_center(img, **params, refine_band=4)
+    assert (m0, m1) == ("hough", "hough_ajustado")
+    assert np.hypot(cx - 127.3, cy - 126.6) < 0.15
+    assert np.hypot(cx - 127.3, cy - 126.6) <= np.hypot(hx - 127.3, hy - 126.6)
+    assert r == pytest.approx(100, abs=0.5)
+
+
+def test_center_at_size_converts_like_resize():
+    full = _soft_disk(512, (255.5 + 20, 255.5 - 10), 200)        # centro de pixel em 512 px
+    cx, cy, r, method = center_at_size(full, 128, dict(sigma=4.0, dp=1, param1=60, param2=30, radius_lo=0.97,
+                                                         radius_hi=1.03, refine_band=6))
+    assert method == "hough_ajustado"
+    assert (cx, cy) == (pytest.approx(63.5 + 5, abs=0.1), pytest.approx(63.5 - 2.5, abs=0.1))
+    assert r == pytest.approx(50, abs=0.3)
