@@ -260,6 +260,28 @@ def zones(mu: np.ndarray, center: tuple[float, float], edges: list[float], names
     return fig
 
 
+def pr_scatter(df: pd.DataFrame, groups: str, chosen: int, base: dict[str, tuple[float, float]],
+               title: str, subtitle: str = "") -> plt.Figure:
+    """Precisão x recall, um ponto por configuração, cor por grupo (`groups`), a escolhida em destaque
+    e o ponto de partida de cada grupo (antes da limpeza) como referência."""
+    fig, ax = plt.subplots(figsize=(8.5, 6), facecolor=SURFACE)
+    for i, (g, d) in enumerate(df.groupby(groups, sort=False)):
+        ax.scatter(d.recall, d.precision, s=22, color=SERIES[i % len(SERIES)], alpha=0.55, label=g, lw=0)
+        if g in base:
+            ax.scatter(*base[g][::-1], marker="s", s=60, facecolor="none", edgecolor=SERIES[i % len(SERIES)], lw=1.6)
+    r = df.loc[chosen]
+    ax.scatter(r.recall, r.precision, s=160, facecolor="none", edgecolor=INK, lw=2, label="escolhida")
+    ax.set_xlabel("recall (desenvolvimento)", color=INK_2)
+    ax.set_ylabel("precisão (desenvolvimento)", color=INK_2)
+    ax.grid(color=GRID, lw=0.8)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.legend(frameon=False, fontsize=9, loc="lower left")
+    ax.text(0.99, 0.01, "quadrado = antes da limpeza", transform=ax.transAxes, ha="right", va="bottom", fontsize=8.5, color=INK_2)
+    _titles(fig, title, subtitle)
+    return fig
+
+
 # --- Peças dos notebooks de apresentação (leem results/, não recalculam) -------------
 
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]  # cores categóricas, sempre nesta ordem
