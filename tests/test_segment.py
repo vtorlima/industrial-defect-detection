@@ -20,6 +20,19 @@ def test_calibrate_threshold_single_and_by_zone():
     assert thr[0, 0] == vals[0] and thr[0, 9] == vals[1]
 
 
+def test_calibrate_threshold_percentile_per_zone():
+    roi = np.ones((10, 10), np.uint8)
+    zones = np.zeros((10, 10), np.int8)
+    zones[:, 5:] = 1
+    m = np.tile(np.arange(10.0), (10, 1))           # zona 0: valores 0 a 4; zona 1: 5 a 9
+    _, vals = calibrate_threshold([m], roi, [0, 100], zones)
+    assert vals == [0.0, 9.0]                        # mínimo na zona 0, máximo na zona 1
+    _, same = calibrate_threshold([m], roi, [50, 50], zones)
+    assert same == calibrate_threshold([m], roi, 50, zones)[1]
+    with pytest.raises(ValueError):
+        calibrate_threshold([m], roi, [50, 50, 50], zones)
+
+
 def test_calibrate_threshold_ignores_outside_roi():
     roi = np.zeros((10, 10), np.uint8)
     roi[2:8, 2:8] = 1

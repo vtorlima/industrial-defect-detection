@@ -116,6 +116,39 @@ morphology:
   min_area: [0, 100, 200, 377]        # área mínima de componente (px); sempre abaixo do menor defeito (378 px)
   max_cal_fp_frac: 0.005              # restrição: o mesmo nível do limiar sem histerese
 
+# Fase 6b — morfologia ampliada e percentis por zona (scripts/run_fase6b.py), no mapa máximo (Fase 6).
+# Motivo: a exploração de 30/11 (fora do protocolo, OpenCV 5.0) indicou fechamento maior (r = 10 na borda
+# da grade) e um fundo com mais falsos positivos que as outras zonas (1,04% da zona). Aqui isso é refeito
+# com regras fixadas antes de rodar, no ambiente do lock. Duas etapas:
+#
+# Etapa 1 — grade global (mesmo percentil em todas as zonas: alto = reference.threshold_percentile).
+#   Regra (a mesma da Fase 6): entre as combinações com pixels marcados nas boas de calibração
+#   <= morphology.max_cal_fp_frac, vence a de maior Dice no desenvolvimento; empate (< decision_tie) ->
+#   a mais simples (menor abertura + fechamento, depois menor área mínima, depois limiar baixo mais alto).
+#   Se a vencedora ficar no maior fechamento da grade, isso é registrado como limite da grade (não se
+#   amplia a grade de novo depois de ver o resultado).
+#
+# Etapa 2 — percentis por zona, só com as boas de calibração, com a morfologia da Etapa 1 fixa.
+#   Em cada zona, entre os pares (alto, baixo) de zone_pairs, fica o par cuja máscara final marca a
+#   maior fração da zona sem passar de max_zone_fp_frac (usa todo o orçamento de falsos positivos da
+#   zona, nem mais nem menos); empate de fração -> o par mais alto (mais conservador); se nenhum par
+#   respeitar o orçamento, fica o de menor fração. As zonas são
+#   ajustadas uma por vez, com as outras fixas, em rodadas, até nenhuma mudar (no máximo max_rounds).
+#   Os percentis não são escolhidos olhando o desenvolvimento.
+#   Adoção: os percentis por zona substituem os globais se o Dice no desenvolvimento subir pelo menos
+#   decision_tie E o Dice de nenhum tipo de defeito cair mais que decision_tie (protege as contaminações,
+#   84% delas no fundo). Se não, ficam os percentis globais da Etapa 1 (mais simples).
+morphology_6b:
+  low_percentile: [97.0, 97.5, 98.0]  # limiar baixo da histerese (alto fixo em 99,5)
+  open_r: [2, 3]                      # sem abertura os falsos positivos explodem (Fase 6: 2,6% sem abertura)
+  close_r: [3, 5, 7, 10, 12, 15]      # 3 = Fase 6; até 15 porque o r = 10 ficou na borda na exploração
+  min_area: [200, 300, 377]           # sempre abaixo do menor defeito (378 px)
+  zone_pairs:                         # pares (alto, baixo) testados em cada zona na Etapa 2
+    high: [99.0, 99.3, 99.5, 99.7, 99.9]
+    low: [97.0, 97.5, 98.0, 98.5, 99.0, 99.5]   # só pares com baixo <= alto
+  max_zone_fp_frac: 0.005             # orçamento por zona: o mesmo 0,5% da restrição global
+  max_rounds: 5
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   center: hough                           # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough

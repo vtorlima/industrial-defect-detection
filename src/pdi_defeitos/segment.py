@@ -28,9 +28,12 @@ from .reference import otsu_threshold
 
 # --- Método A -------------------------------------------------------------------------
 
-def calibrate_threshold(maps: list[np.ndarray], roi: np.ndarray, percentile: float,
+def calibrate_threshold(maps: list[np.ndarray], roi: np.ndarray, percentile: float | list[float],
                         zones: np.ndarray | None = None) -> tuple[np.ndarray, list[float]]:
     """Limiar = percentil dos mapas das boas de calibração, na ROI inteira ou zona a zona.
+
+    Com `zones`, `percentile` pode ser um número (o mesmo em todas as zonas) ou uma lista
+    com um percentil por zona, na ordem das zonas (Fase 6b).
 
     Devolve o limiar como mapa (mesmo formato da imagem, para comparar pixel a pixel) e
     a lista de valores (um, ou um por zona, na ordem das zonas).
@@ -40,10 +43,14 @@ def calibrate_threshold(maps: list[np.ndarray], roi: np.ndarray, percentile: flo
     if zones is None:
         t = float(np.percentile(stack[:, r], percentile))
         return np.full(roi.shape, t), [t]
+    n_zones = int(zones[r].max()) + 1
+    per_zone = list(percentile) if np.ndim(percentile) else [percentile] * n_zones
+    if len(per_zone) != n_zones:
+        raise ValueError(f"{len(per_zone)} percentis para {n_zones} zonas")
     values, thr = [], np.full(roi.shape, np.inf)
-    for z in range(int(zones[r].max()) + 1):
+    for z in range(n_zones):
         sel = r & (zones == z)
-        t = float(np.percentile(stack[:, sel], percentile))
+        t = float(np.percentile(stack[:, sel], per_zone[z]))
         thr[zones == z] = t
         values.append(t)
     return thr, values
