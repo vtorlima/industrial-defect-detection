@@ -99,6 +99,37 @@ def hysteresis(z: np.ndarray, high: np.ndarray | float, low: np.ndarray | float,
     return keep[labels].astype(np.uint8)
 
 
+# --- Morfologia (Fase 6) --------------------------------------------------------------
+
+def disk(r: int) -> np.ndarray:
+    """Elemento estruturante: disco de raio r (diâmetro 2r + 1)."""
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+
+
+def clean_mask(mask: np.ndarray, roi: np.ndarray, open_r: int = 0, close_r: int = 0, min_area: int = 0) -> np.ndarray:
+    """Limpa a máscara, nesta ordem (Guia Morfologia):
+
+    1. abertura com disco de raio open_r: apaga estruturas mais finas que 2 open_r + 1 px
+       (arcos finos ao longo dos anéis, pontos de reflexo);
+    2. fechamento com disco de raio close_r: une fragmentos e fecha buracos menores que
+       2 close_r + 1 px (pedaços da mesma quebra);
+    3. remoção dos componentes conexos (vizinhança 8) com menos de min_area pixels.
+    Raio 0 ou área 0 = operação desligada. A saída fica restrita à ROI.
+    """
+    m = (mask > 0).astype(np.uint8)
+    if open_r:
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, disk(open_r))
+    if close_r:
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, disk(close_r))
+    m &= (roi > 0).astype(np.uint8)
+    if min_area:
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+        keep = stats[:, cv2.CC_STAT_AREA] >= min_area
+        keep[0] = False
+        m = keep[labels].astype(np.uint8)
+    return m
+
+
 # --- Método B -------------------------------------------------------------------------
 
 def pixel_features(lab: np.ndarray, rnorm: np.ndarray, roi: np.ndarray, std_px: int) -> np.ndarray:

@@ -3,8 +3,9 @@
 import numpy as np
 import pytest
 
-from pdi_defeitos.segment import (calibrate_threshold, center_distance, clusters_to_mask, hysteresis,
-                                  kmeans_centers, otsu_by_zone, pixel_features, zone_mean_std_threshold)
+from pdi_defeitos.segment import (calibrate_threshold, center_distance, clean_mask, clusters_to_mask, hysteresis,
+                                  kmeans_centers, otsu_by_zone, pixel_features,
+                                  zone_mean_std_threshold)
 
 
 def test_calibrate_threshold_single_and_by_zone():
@@ -97,3 +98,26 @@ def test_otsu_by_zone_finds_the_bright_spot_in_each_zone():
     d[12:15, 12:15] = 20.0            # mancha na zona 1
     m = otsu_by_zone(d, np.ones_like(d, np.uint8), zones)
     assert m[2:5, 2:5].all() and m[12:15, 12:15].all() and m.sum() == 18
+
+
+def test_clean_mask_operations():
+    roi = np.ones((40, 40), np.uint8)
+    m = np.zeros((40, 40), np.uint8)
+    m[5:15, 5:15] = 1                 # defeito compacto 10x10
+    m[25, 2:38] = 1                   # arco fino de 1 px (falso positivo típico)
+    m[30:32, 30:32] = 1               # ponto pequeno, 4 px
+    m[8:12, 9] = 0                    # fenda de 1 px dentro do defeito
+    opened = clean_mask(m, roi, open_r=1)
+    assert opened[25].sum() == 0 and opened[6:14, 11:14].all()         # some o arco, fica o defeito (longe da fenda)
+    closed = clean_mask(m, roi, close_r=1)
+    assert closed[8:12, 9].all()                                        # o fechamento tapa a fenda
+    removed = clean_mask(m, roi, min_area=10)
+    assert removed[30:32, 30:32].sum() == 0 and removed[5:15, 5:15].sum() > 90
+    assert np.array_equal(clean_mask(m, roi), m)                        # tudo desligado: nada muda
+
+
+def test_clean_mask_respects_roi():
+    roi = np.zeros((20, 20), np.uint8)
+    roi[:, :10] = 1
+    m = np.ones((20, 20), np.uint8)
+    assert clean_mask(m, roi, close_r=2)[:, 10:].sum() == 0
