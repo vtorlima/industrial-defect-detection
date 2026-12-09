@@ -137,6 +137,33 @@ def clean_mask(mask: np.ndarray, roi: np.ndarray, open_r: int = 0, close_r: int 
     return m
 
 
+def radial_thickness(component: np.ndarray, center: tuple[float, float], q: tuple[float, float]) -> float:
+    """Espessura radial de um componente: percentil q[1] − percentil q[0] da distância dos seus
+    pixels ao centro da garrafa (Fase 6c). Um arco que segue um anel tem espessura de poucos
+    pixels; uma quebra atravessa vários raios. Os percentis ignoram pontas soltas do contorno."""
+    ys, xs = np.nonzero(component)
+    if len(ys) == 0:
+        return 0.0
+    r = np.hypot(xs - center[0], ys - center[1])
+    return float(np.percentile(r, q[1]) - np.percentile(r, q[0]))
+
+
+def remove_thin_arcs(mask: np.ndarray, center: tuple[float, float], max_thickness: float,
+                     q: tuple[float, float] = (10, 90)) -> tuple[np.ndarray, list[float]]:
+    """Apaga os componentes (vizinhança 8) com espessura radial < max_thickness: os reflexos
+    finos ao longo dos anéis (Fase 6c). max_thickness = 0 desliga o filtro.
+
+    Devolve a máscara filtrada e a espessura de cada componente, removido ou não.
+    """
+    m = (mask > 0).astype(np.uint8)
+    n, labels = cv2.connectedComponents(m, connectivity=8)
+    thick = [radial_thickness(labels == k, center, q) for k in range(1, n)]
+    if not max_thickness:
+        return m, thick
+    keep = np.array([False] + [t >= max_thickness for t in thick])
+    return keep[labels].astype(np.uint8), thick
+
+
 # --- Método B -------------------------------------------------------------------------
 
 def pixel_features(lab: np.ndarray, rnorm: np.ndarray, roi: np.ndarray, std_px: int) -> np.ndarray:

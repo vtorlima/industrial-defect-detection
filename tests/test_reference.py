@@ -145,3 +145,13 @@ def test_center_at_size_converts_like_resize():
     assert method == "hough_ajustado"
     assert (cx, cy) == (pytest.approx(63.5 + 5, abs=0.1), pytest.approx(63.5 - 2.5, abs=0.1))
     assert r == pytest.approx(50, abs=0.3)
+
+
+def test_leave_one_out_equals_refit_without_image():
+    rng = np.random.default_rng(0)
+    stack = rng.normal(100, 10, size=(6, 8, 8))
+    full = ReferenceModel.fit(stack, (4, 4), 3, 1.0, 2.0)
+    loo = full.leave_one_out(stack, 2)
+    ref = ReferenceModel.fit(np.delete(stack, 2, axis=0), (4, 4), 3, 1.0, 2.0)
+    np.testing.assert_allclose(loo.mean, ref.mean)
+    np.testing.assert_allclose(loo.std, ref.std, atol=1e-9)

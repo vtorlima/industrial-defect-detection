@@ -155,6 +155,19 @@ class ReferenceModel:
         z = np.abs(gray.astype(np.float64) - self.mean) / (self.std + self.eps)
         return z * self.roi
 
+    def leave_one_out(self, images: np.ndarray, i: int) -> "ReferenceModel":
+        """O mesmo modelo refeito sem a imagem i da pilha `images` com que foi ajustado (Fase 6c).
+
+        Serve para tratar uma garrafa de referência como garrafa boa "nova". A média e o desvio
+        (populacional, como em `fit`) saem das somas, sem refazer a pilha inteira:
+        média' = (n·média − x) / (n − 1);  var' = (n·(var + média²) − x²) / (n − 1) − média'².
+        """
+        n = len(images)
+        x = np.asarray(images[i], dtype=np.float64)
+        mean = (n * self.mean - x) / (n - 1)
+        var = (n * (self.std ** 2 + self.mean ** 2) - x ** 2) / (n - 1) - mean ** 2
+        return ReferenceModel(mean, np.sqrt(np.maximum(var, 0.0)), self.center, self.radius, self.roi, self.eps)
+
 
 def otsu_threshold(values: np.ndarray, bins: int = 256, value_range: tuple[float, float] | None = None) -> float:
     """Otsu implementado à mão (exercício da disciplina).

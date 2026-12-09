@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from pdi_defeitos.segment import (calibrate_threshold, center_distance, clean_mask, clusters_to_mask, hysteresis,
-                                  kmeans_centers, otsu_by_zone, pixel_features,
-                                  zone_mean_std_threshold)
+                                  kmeans_centers, otsu_by_zone, pixel_features, radial_thickness,
+                                  remove_thin_arcs, zone_mean_std_threshold)
 
 
 def test_calibrate_threshold_single_and_by_zone():
@@ -134,3 +134,28 @@ def test_clean_mask_respects_roi():
     roi[:, :10] = 1
     m = np.ones((20, 20), np.uint8)
     assert clean_mask(m, roi, close_r=2)[:, 10:].sum() == 0
+
+
+def _ring_and_blob():
+    """Máscara 101×101 com centro (50, 50): um arco fino no raio 40 e uma mancha grossa."""
+    yy, xx = np.mgrid[:101, :101]
+    r, ang = np.hypot(xx - 50, yy - 50), np.degrees(np.arctan2(yy - 50, xx - 50))
+    arc = (np.abs(r - 40) <= 1.5) & (ang > 0) & (ang < 90)          # ~3 px de espessura
+    blob = np.hypot(xx - 30, yy - 50) <= 9                            # 18 px de diâmetro
+    return arc, blob
+
+
+def test_radial_thickness_arc_vs_blob():
+    arc, blob = _ring_and_blob()
+    assert radial_thickness(arc, (50, 50), (10, 90)) < 3
+    assert radial_thickness(blob, (50, 50), (10, 90)) > 10
+    assert radial_thickness(np.zeros_like(arc), (50, 50), (10, 90)) == 0.0
+
+
+def test_remove_thin_arcs_keeps_thick_components():
+    arc, blob = _ring_and_blob()
+    out, thick = remove_thin_arcs((arc | blob).astype(np.uint8), (50, 50), max_thickness=6)
+    assert len(thick) == 2
+    assert out[blob].all() and not out[arc].any()
+    same, _ = remove_thin_arcs((arc | blob).astype(np.uint8), (50, 50), max_thickness=0)
+    assert same.sum() == (arc | blob).sum()                           # 0 desliga o filtro
