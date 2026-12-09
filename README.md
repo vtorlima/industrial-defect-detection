@@ -246,7 +246,14 @@ O filtro limpa quase todas as boas e apaga pedaços finos soltos das quebras, o 
 defeito real perdido (`contamination/003`, pequeno e fino). A outra defeituosa que passou a sair vazia
 (`contamination/004`) só tinha um falso positivo fora do defeito (Dice 0 nas duas fases). A avaliação é só registro.
 
-**Próximo:** Fases 8 e 9 (atributos e classificação, Experimentos 3 e 4) sobre a máscara final da Fase 6c.
+Conferência antes da Fase 8 (`scripts/conferencia_fase8.py`, só calibração, referência e desenvolvimento): na
+máscara depois da histerese e antes da limpeza, o z máximo e a área e a espessura do componente de z mais alto
+separam as 150 boas das 9 defeituosas (AUC 1,00), mas a margem do z sozinho é mínima (11,27 na pior boa × 11,35
+no defeito mais fraco). As 7 boas que ainda saem marcadas depois da Fase 6c têm z máximo de 3,8 a 11,0. Por isso
+o classificador da Fase 9 vê todas as imagens, com um bloco `pre_` (antes da limpeza) além dos atributos da
+máscara final, e a regra "máscara vazia → boa" vira a referência a superar.
+
+**Próximo:** Fases 8 e 9 (atributos e classificação, Experimentos 3 e 4).
 
 ## Estrutura do repositório
 
@@ -265,6 +272,7 @@ industrial-defect-detection/
 │   ├── check_env.py         verifica se o ambiente está pronto
 │   ├── run_fase{1..6}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
 │   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
+│   ├── conferencia_fase8.py antes da Fase 8: a máscara de antes da limpeza separa boa × defeituosa?
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
 ├── src/pdi_defeitos/
 │   ├── config.py            leitura do config.yaml
@@ -370,6 +378,7 @@ python scripts/ajuste_hough.py  # ajuste do Hough       → results/fase5c/
 python scripts/run_fase6.py     # morfologia            → results/fase6/
 python scripts/run_fase6b.py    # morfologia ampliada   → results/fase6b/
 python scripts/run_fase6c.py    # filtro de arcos finos → results/fase6c/
+python scripts/conferencia_fase8.py  # conferência: atributos de antes da limpeza → results/fase8/
 ```
 
 ## Como trabalhamos com o Git

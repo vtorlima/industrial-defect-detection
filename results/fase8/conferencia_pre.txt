@@ -1,0 +1,28 @@
+Conferência antes da Fase 8 — máscara depois da histerese, antes da limpeza
+Boas: 150 (30 calibração + 120 referência "deixa um de fora"); defeituosas: 9 (desenvolvimento). Avaliação não tocada.
+
+Por imagem: mediana (mín–máx) e AUC boa × defeituosa
+  pre_n_comp      cali 3.0 (0.0–9.0) | refe 3.0 (0.0–19.0) | dese 6.0 (1.0–13.0) | AUC 0.680
+  pre_area_total  cali 182.0 (0.0–1997.0) | refe 228.0 (0.0–1949.0) | dese 3006.0 (1235.0–9121.0) | AUC 0.987
+  pre_area_maior  cali 118.5 (0.0–780.0) | refe 133.0 (0.0–1699.0) | dese 1971.0 (1235.0–7004.0) | AUC 0.996
+  pre_z_max       cali 4.0 (0.0–11.3) | refe 3.9 (0.0–11.0) | dese 27.0 (11.3–60.3) | AUC 1.000
+  pre_esp_max     cali 5.6 (0.0–12.7) | refe 5.2 (0.0–25.0) | dese 23.3 (19.2–43.9) | AUC 0.996
+  pre_area_topz   cali 67.5 (0.0–723.0) | refe 68.5 (0.0–1379.0) | dese 1971.0 (1235.0–7004.0) | AUC 0.999
+  pre_esp_topz    cali 3.8 (0.0–12.7) | refe 3.8 (0.0–18.2) | dese 23.3 (19.2–43.9) | AUC 1.000
+
+z máximo: maior entre as boas 11.27 (train/good/108), menor entre as defeituosas 11.35 (test/contamination/001).
+Defeituosas do desenvolvimento com máscara final vazia: 0 de 9 (por isso esta conferência não mostra a recuperação de defeitos apagados pela limpeza).
+
+Boas que ainda saem marcadas depois da Fase 6c: 7 de 150
+  train/good/006: z máx 3.81, componente de z mais alto com 271 px e espessura 3.5 px
+  train/good/083: z máx 11.03, componente de z mais alto com 256 px e espessura 9.5 px
+  train/good/132: z máx 7.72, componente de z mais alto com 122 px e espessura 4.3 px
+  train/good/141: z máx 4.35, componente de z mais alto com 1379 px e espessura 18.2 px
+  train/good/147: z máx 5.69, componente de z mais alto com 141 px e espessura 5.5 px
+  train/good/175: z máx 5.30, componente de z mais alto com 811 px e espessura 5.4 px
+  train/good/194: z máx 5.12, componente de z mais alto com 375 px e espessura 4.3 px
+
+Componentes um a um: 25 de defeito (desenvolvimento) × 626 falsos
+  area             defeito: mediana 500.0, mín 21.0 | falsos: mediana 57.0, p95 475.2, máx 1699.0
+  z_max            defeito: mediana 6.8, mín 2.8 | falsos: mediana 3.3, p95 5.2, máx 11.3
+  espessura_radial defeito: mediana 9.0, mín 3.6 | falsos: mediana 2.4, p95 7.2, máx 25.0
