@@ -253,7 +253,24 @@ no defeito mais fraco). As 7 boas que ainda saem marcadas depois da Fase 6c têm
 o classificador da Fase 9 vê todas as imagens, com um bloco `pre_` (antes da limpeza) além dos atributos da
 máscara final, e a regra "máscara vazia → boa" vira a referência a superar.
 
-**Próximo:** Fases 8 e 9 (atributos e classificação, Experimentos 3 e 4).
+Atributos (Fase 8, `scripts/run_fase8.py`): uma linha por imagem em `results/fase8/atributos.csv`, para as 133 de
+avaliação, as 9 de desenvolvimento e as 30 de calibração, com 37 colunas em 5 grupos. A fase só mede; quem compara é a
+Fase 9. O motivo de cada grupo está no `config.yaml`, seção `features`.
+
+| Grupo | Máscara | Colunas | Pergunta |
+|---|---|---|---|
+| `pre_` (6) | depois da histerese, antes da limpeza | z máximo, área e espessura do componente de z mais alto, áreas, maior espessura | boa × defeituosa: reflexo ou defeito? |
+| `geo_` (13) | final (6c), maior componente | raio interno e externo, espessura, extensão angular, orientação relativa ao raio, zona, solidez, excentricidade, áreas, nº de componentes, máscara vazia | onde está e que forma tem (tipo) |
+| `int_` (7) | idem | I − μ (média, desvio, contraste com o anel, fração muito clara), a e b relativos, z máximo | do que é feito |
+| `tex_` (4) | idem, cinza sem o Gaussiano | gradiente relativo ao normal, entropia do LBP, contraste e homogeneidade da GLCM | superfície fraturada × lisa |
+| `cnt_` (7) | idem | momentos de Hu (log) | formato invariante |
+
+A máscara final usada é conferida pixel a pixel contra a da Fase 6c. Máscara final vazia: geometria e contorno = 0,
+`geo_mascara_vazia` = 1, e intensidade e textura num disco em volta do pixel de maior z. HOG ficou de fora: geraria
+dezenas de colunas para 133 imagens, e a borda da máscara está arredondada pelo fechamento r = 10.
+
+**Próximo:** Fase 9 (classificação, Experimentos 3 e 4): binário com todas as imagens e o bloco `pre_` contra a regra
+"máscara vazia → boa"; tipo de defeito em duas etapas, só entre as defeituosas detectadas.
 
 ## Estrutura do repositório
 
@@ -270,7 +287,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..6}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
+│   ├── run_fase{1..8}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
 │   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
 │   ├── conferencia_fase8.py antes da Fase 8: a máscara de antes da limpeza separa boa × defeituosa?
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
@@ -282,7 +299,8 @@ industrial-defect-detection/
 │   ├── reference.py         centro (Otsu ou Hough), alinhamento, ROI, zonas, modelo de referência, Otsu à mão
 │   ├── preprocess.py        filtros, Sobel por convolução em NumPy, bordas novas do Canny
 │   ├── metrics.py           Dice, IoU, precisão, recall, componentes
-│   ├── pipeline.py          carregamento alinhado e protocolo único de avaliação (`evaluate_map`, `evaluate_masks`)
+│   ├── features.py          atributos da Fase 8 (pre_, geo_, int_, tex_, cnt_), funções puras por grupo
+│   ├── pipeline.py          carregamento alinhado, protocolo de avaliação, mapa z e máscaras pre/final (`final_masks`)
 │   ├── segment.py           limiares (único, por zona), histerese, morfologia (`clean_mask`) e K-means
 │   └── viz.py               galerias, painéis de figuras e gráficos de resultados
 ├── results/faseN/           CSVs e figuras de cada fase
@@ -379,6 +397,7 @@ python scripts/run_fase6.py     # morfologia            → results/fase6/
 python scripts/run_fase6b.py    # morfologia ampliada   → results/fase6b/
 python scripts/run_fase6c.py    # filtro de arcos finos → results/fase6c/
 python scripts/conferencia_fase8.py  # conferência: atributos de antes da limpeza → results/fase8/
+python scripts/run_fase8.py     # atributos             → results/fase8/
 ```
 
 ## Como trabalhamos com o Git
