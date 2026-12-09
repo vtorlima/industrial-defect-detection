@@ -1,0 +1,11 @@
+Fase 6c — decisão (regra do config.yaml, seção thin_arc_filter, fixada antes de rodar)
+
+Componentes falsos nas boas: 35 (9 na calibração, 26 na referência "deixa um de fora"); espessura radial mediana 6.2 px.
+Componentes de defeito no desenvolvimento: 10; espessura mínima 20.8 px, mediana 23.9 px.
+
+Regra: 4 de 4 limiares elegíveis; maior fração removida 0.80; vence o menor limiar a até 0.05 dela.
+  Escolhido: espessura radial < 15 px é apagada.
+  Remove 28 de 35 componentes falsos (80%); boas limpas: calibração 30/30, referência 113/120 (sem filtro: 24/30 e 95/120).
+  Desenvolvimento: Dice 0.7565 -> 0.7565; nenhum componente de defeito removido.
+
+Registro na avaliação: componentes que tocavam o defeito e foram apagados: 3 (test/broken_large/016, test/broken_large/017, test/contamination/003).

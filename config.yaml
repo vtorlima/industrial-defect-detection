@@ -205,3 +205,9 @@ pipeline:
                                           #   Dice 0,700 -> 0,746 com o percentil global. Registro na avaliação
                                           #   (6 -> 6b): Dice nas defeituosas 0,541 -> 0,634; boas sem nada
                                           #   marcado 56 -> 63 de 79; contamination 0,64 -> 0,61
+  thin_arcs: {max_thickness_px: 15}       # Fase 6c: apaga componentes com espessura radial < 15 px (reflexos que
+                                          #   seguem um anel). Remove 28 de 35 falsos nas boas, sem tocar nenhum
+                                          #   defeito do desenvolvimento (menor: 20,8 px). 15 é o maior candidato
+                                          #   da grade. Registro na avaliação (6b -> 6c): boas sem nada marcado
+                                          #   63 -> 77 de 79; Dice nas defeituosas 0,634 -> 0,641; contamination/003
+                                          #   (pequena e fina) some

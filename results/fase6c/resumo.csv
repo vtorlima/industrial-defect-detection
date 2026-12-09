@@ -1,0 +1,21 @@
+variante,role,grupo,n,dice_mean,iou_mean,precision_mean,recall_mean,dice_agg,iou_agg,fp_frac_mean,n_pred_components_mean,empty_pred
+Fase 6b,development,broken_large,3,0.5971,0.4395,0.8357,0.4897,0.5720,0.4005,0.0202,1.6667,0
+Fase 6b,development,broken_small,3,0.8263,0.7052,0.8447,0.8099,0.8269,0.7048,0.0097,1.0000,0
+Fase 6b,development,contamination,3,0.8460,0.7349,0.8380,0.8587,0.8589,0.7527,0.0229,1.0000,0
+Fase 6b,development,defeituosas,9,0.7565,0.6265,0.8395,0.7194,0.7467,0.5958,0.0176,1.2222,0
+Fase 6b,evaluation,broken_large,17,0.6371,0.4793,0.8005,0.5463,0.6506,0.4821,0.0325,1.5882,0
+Fase 6b,evaluation,broken_small,19,0.6540,0.5018,0.7219,0.6267,0.6371,0.4674,0.0135,1.3158,0
+Fase 6b,evaluation,contamination,18,0.6091,0.5184,0.6853,0.6166,0.8202,0.6951,0.0196,1.1667,2
+Fase 6b,evaluation,good_test,20,,,,,,,0.0083,0.3500,14
+Fase 6b,evaluation,good_train,59,,,,,,,0.0036,0.2203,49
+Fase 6b,evaluation,defeituosas,54,0.6337,0.5003,0.7344,0.5980,0.7152,0.5566,0.0215,1.3519,2
+Fase 6c,development,broken_large,3,0.5971,0.4395,0.8357,0.4897,0.5720,0.4005,0.0202,1.6667,0
+Fase 6c,development,broken_small,3,0.8263,0.7052,0.8447,0.8099,0.8269,0.7048,0.0097,1.0000,0
+Fase 6c,development,contamination,3,0.8460,0.7349,0.8380,0.8587,0.8589,0.7527,0.0229,1.0000,0
+Fase 6c,development,defeituosas,9,0.7565,0.6265,0.8395,0.7194,0.7467,0.5958,0.0176,1.2222,0
+Fase 6c,evaluation,broken_large,17,0.6338,0.4763,0.8165,0.5385,0.6477,0.4789,0.0300,1.2941,0
+Fase 6c,evaluation,broken_small,19,0.6753,0.5246,0.7664,0.6267,0.6581,0.4904,0.0104,1.1053,0
+Fase 6c,evaluation,contamination,18,0.6112,0.5282,0.6634,0.6068,0.8350,0.7168,0.0139,0.7778,4
+Fase 6c,evaluation,good_test,20,,,,,,,0.0047,0.1000,18
+Fase 6c,evaluation,good_train,59,,,,,,,0.0000,0.0000,59
+Fase 6c,evaluation,defeituosas,54,0.6409,0.5106,0.7479,0.5923,0.7223,0.5653,0.0177,1.0556,4

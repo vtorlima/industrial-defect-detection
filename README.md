@@ -98,6 +98,7 @@ Imagem (256×256, cinza e Lab)
   → Segmentação — Método A: limiar calibrado, único ou por zona (+ histerese)  |  Método B: K-means intra-imagem
     (Fase 6b: percentis alto/baixo próprios de cada zona; no fundo, sem histerese)
   → Morfologia: abertura (disco r = 2), fechamento (r = 10), remoção de componentes < 300 px (Fase 6b; na Fase 6, r = 3 e < 200 px)
+  → Filtro de arcos finos: apaga componentes com espessura radial < 15 px, os reflexos que seguem um anel (Fase 6c)
   → Atributos na máscara prevista (geometria, intensidade/cor, textura, contorno/HOG)
   → Classificação (SVM RBF | Random Forest)
 ```
@@ -130,6 +131,7 @@ morfologia decide entre eles.
 | 5c | Centro por Hough (decisão do projeto) | **Hough na imagem original + ajuste fino do círculo** (mínimos quadrados sobre as bordas do Canny a até 8 px do círculo do Hough). Parâmetros em `center.adotado`; o raio da ROI continua o do Otsu | Pedido do projeto, seguindo a sugestão do professor. Ajustado só nas 120 de referência e conferido nas 30 de calibração: σ mediano nos anéis 9,81 → 9,57 (referência) e 9,53 → 9,42 (calibração); alinha melhor que o Otsu em 86% das imagens fora da avaliação. O Hough puro ajustado não se sustenta na calibração (9,64). As Fases 3 a 5b foram rodadas de novo: nenhuma decisão mudou, e o Método A ficou praticamente igual (Dice na avaliação 0,558 → 0,560) |
 | 6 | Morfologia (Exp. 2) | **Mapa máximo, histerese mantida** (confirmado pelo professor), **abertura com disco r = 2, fechamento r = 3 e remoção de componentes < 200 px** | Regra fixada antes: no máximo 0,5% de pixels marcados nas boas de calibração, maior Dice no desenvolvimento, empate para o mais simples. Das 128 combinações, 33 respeitam a restrição. A abertura tira os arcos finos e o fechamento junta os pedaços das quebras; a remoção apaga os pontos soltos. Desenvolvimento: Dice 0,680 → 0,700 e pixels marcados nas boas 1,4% → 0,5%. Avaliação: boas sem nada marcado 4 → 56 de 79; Dice nas defeituosas 0,554 → 0,541, pela perda em `broken_large` (0,51 → 0,45) |
 | 6b | Morfologia ampliada e percentis por zona | **Abertura r = 2, fechamento r = 10, remoção < 300 px** e **percentis (alto/baixo) por zona**: fundo 99,5/99,5 (sem histerese), transição 99,9/97, gargalo 99,9/98, boca 99,5/97,5 | Refaz, com regra escrita antes e no ambiente do lock, uma exploração fora do protocolo. **Etapa 1** (108 combinações, mesma regra da Fase 6): o fechamento grande une os pedaços das quebras; Dice no desenvolvimento 0,700 → 0,746, com 0,47% marcado nas boas de calibração. A curva do fechamento estabiliza entre r = 12 e 15 (0,754), e o r = 10 vence pelo empate para o mais simples. **Etapa 2** (só calibração): cada zona usa o orçamento de 0,5% dos falsos positivos; o fundo, que estava com 0,98% da zona, sobe o limiar baixo até o alto. Adotada por pouco: Dice 0,746 → 0,756 (+0,0104 para um mínimo de 0,01), sem nenhum tipo cair |
+| 6c | Filtro de arcos finos | **Apagar componentes com espessura radial < 15 px** (percentil 90 − percentil 10 da distância dos pixels ao centro) | Os falsos positivos das boas são, na maioria, reflexos que seguem um anel (reunião de 08/12). Diagnóstico só com calibração, referência ("deixa um de fora") e desenvolvimento: espessura mediana 6 px nos falsos × 24 px nos defeitos (mínimo 20,8). "Estar perto de um anel" não separa: as quebras ficam em cima dos anéis. Os 4 limiares candidatos (8 a 15 px) foram elegíveis; 15 remove 80% dos componentes falsos (28 de 35), sem tocar nenhum defeito do desenvolvimento |
 | 8 | Atributos | Calculados sobre a **máscara prevista**, nunca sobre a GT (exceto no teste do oráculo) | Usar a GT esconderia os erros da segmentação |
 | 9 | Classificação (Exp. 3 e 4) | SVM RBF × Random Forest, `class_weight="balanced"`; regra trivial "máscara não vazia" como referência | Mede quanto o classificador acrescenta à segmentação. A regra trivial só faz sentido depois da morfologia, porque no baseline nenhuma imagem sai com máscara vazia |
 
@@ -172,7 +174,7 @@ explicar por que as boas do teste geram o dobro de falsos positivos.
 
 ## Estado atual
 
-As Fases 0 a 6 estão concluídas (com a 5a, 5b, 5c e 6b). Desde a Fase 5c, todos os resultados em `results/` usam o centro do Hough; os textos das Fases 3 a 5b acima citam os números da época (centro do Otsu), que diferem na segunda ou terceira casa. Resultados dos mapas no conjunto de desenvolvimento:
+As Fases 0 a 6 estão concluídas (com a 5a, 5b, 5c, 6b e 6c). Desde a Fase 5c, todos os resultados em `results/` usam o centro do Hough; os textos das Fases 3 a 5b acima citam os números da época (centro do Otsu), que diferem na segunda ou terceira casa. Resultados dos mapas no conjunto de desenvolvimento:
 
 | | Baseline (Fase 3) | + Gaussiano σ=2 | + Sobel (máximo) |
 |---|---|---|---|
@@ -228,7 +230,23 @@ A Fase 6b resolve boa parte da perda de `broken_large`. Na avaliação, `contami
 (84% dos pixels delas ficam no fundo, onde o limiar subiu) apareceu, mas pequeno. A avaliação é só registro e não
 mudou nenhuma escolha.
 
-**Próximo:** Fases 8 e 9 (atributos e classificação, Experimentos 3 e 4) sobre a máscara final da Fase 6b.
+Filtro de arcos finos (Fase 6c), contra a Fase 6b:
+
+| | Fase 6b | Fase 6c |
+|---|---|---|
+| Boas limpas: calibração / referência ("deixa um de fora") | 24 de 30 / 95 de 120 | 30 de 30 / 113 de 120 |
+| Dice no desenvolvimento (9) | 0,76 | 0,76 (nenhum defeito tocado) |
+| **Avaliação:** Dice nas defeituosas (54) | 0,63 | 0,64 |
+| `broken_large` / `broken_small` / `contamination` | 0,64 / 0,65 / 0,61 | 0,63 / 0,68 / 0,61 |
+| Pixels marcados nas boas (treino / teste) | 0,4% / 0,8% | 0,0% / 0,5% |
+| Boas sem nada marcado | 63 de 79 | 77 de 79 |
+| Defeituosas sem nada marcado | 2 de 54 | 4 de 54 |
+
+O filtro limpa quase todas as boas e apaga pedaços finos soltos das quebras, o que sobe a precisão. O custo é 1
+defeito real perdido (`contamination/003`, pequeno e fino). A outra defeituosa que passou a sair vazia
+(`contamination/004`) só tinha um falso positivo fora do defeito (Dice 0 nas duas fases). A avaliação é só registro.
+
+**Próximo:** Fases 8 e 9 (atributos e classificação, Experimentos 3 e 4) sobre a máscara final da Fase 6c.
 
 ## Estrutura do repositório
 
@@ -245,7 +263,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..6}.py    um script por fase (e a 5a, 5b e 6b); grava em results/faseN/
+│   ├── run_fase{1..6}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
 │   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
 ├── src/pdi_defeitos/
@@ -351,6 +369,7 @@ python scripts/run_fase5b.py    # versão simplificada   → results/fase5b/
 python scripts/ajuste_hough.py  # ajuste do Hough       → results/fase5c/
 python scripts/run_fase6.py     # morfologia            → results/fase6/
 python scripts/run_fase6b.py    # morfologia ampliada   → results/fase6b/
+python scripts/run_fase6c.py    # filtro de arcos finos → results/fase6c/
 ```
 
 ## Como trabalhamos com o Git
