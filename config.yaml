@@ -177,6 +177,46 @@ thin_arc_filter:
   max_thickness_px: [8, 10, 12, 15]  # o menor defeito do desenvolvimento tem 20,8 px
   tie_frac: 0.05                     # ~2 dos ~35 componentes falsos
 
+# Fase 8 — atributos (scripts/run_fase8.py). A fase só MEDE: não há grade nem regra de decisão; quem
+# compara grupos e classificadores é a Fase 9. Um vetor por imagem, para as 133 de avaliação (base da
+# validação cruzada da Fase 9) e as 9 de desenvolvimento (conferência).
+#
+# Duas máscaras por imagem:
+#   final  a máscara da Fase 6c (histerese -> morfologia -> filtro de arcos). Dela saem geo_, int_,
+#          tex_ e cnt_, pensados para a classificação por TIPO: a forma de crescente das quebras só
+#          existe depois do fechamento r = 10.
+#   pre    a máscara depois da histerese, antes da limpeza. Dela sai o bloco pre_, pensado para o
+#          BINÁRIO: deixa o classificador devolver à classe "boa" um reflexo que sobreviveu à limpeza
+#          e recuperar um defeito que a limpeza apagou.
+# Revisão da decisão de 08/12 ("sem atributos pre_"): a conferência de 09/12
+# (scripts/conferencia_fase8.py, só calibração, referência e desenvolvimento) mostrou que o z máximo e
+# a área e a espessura do componente de z mais alto, na máscara pre, separam boas e defeituosas
+# (AUC 1,00), e que as 7 boas que ainda saem marcadas depois da 6c têm z máximo de 3,8 a 11,0
+# (defeitos: 11,35 ou mais). Com o bloco pre_, a regra "máscara vazia -> boa" deixa de ser uma porta
+# obrigatória e vira a referência que o classificador da Fase 9 precisa superar.
+#
+# Escolha dos atributos (exploração de 09/12 nas máscaras verdadeiras das 63 defeituosas, como na
+# Fase 1; motiva a lista, não escolhe nada): a geometria em coordenadas da garrafa separa os tipos
+# melhor que área e posição (RF com 3 tipos: 0,86 × 0,73 de balanced accuracy); o raio interno separa
+# quebra de contaminação (as quebras se apoiam no anel interno, as contaminações começam no centro),
+# a extensão angular e a solidez separam quebra grande (crescente côncavo) de pequena. A cor sozinha
+# separou pouco (0,55). A lista fica fixa daqui em diante; não muda depois de ver a Fase 9.
+#
+# Máscara final vazia: geo_ e cnt_ = 0, geo_mascara_vazia = 1; int_ e tex_ medidos num disco em volta
+# do pixel de maior z da ROI, para todo exemplo ter um vetor completo. Vários componentes: geometria,
+# intensidade, textura e contorno do MAIOR componente; nº de componentes e área total como extras.
+features:
+  angular_bins: 72               # extensão angular = fração de setores de 5° ocupados pelo componente
+  empty_window_r: 10             # raio (px) do disco usado quando a máscara final sai vazia (~314 px,
+                                 #   perto do menor defeito, 378 px)
+  ring_px: 6                     # largura do anel em volta da região para o contraste (o mesmo da Fase 1)
+  bright_delta: 40               # "pixel muito claro": I − μ > 40 níveis (brilho do vidro fraturado)
+  texture_image: sem_filtro      # LBP e GLCM no cinza alinhado SEM o Gaussiano: o sigma = 2 serve ao mapa z
+                                 #   (tolerar desalinhamento) e apagaria a textura fina da fratura
+  lbp: {P: 8, R: 1}              # LBP uniforme (P + 2 = 10 códigos); entra só a entropia do histograma
+  glcm: {levels: 16, distance: 1, angles_deg: [0, 45, 90, 135]}   # média dos 4 ângulos (invariância à
+                                 #   rotação); os pixels fora da região não entram nos pares
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   center: hough                           # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough

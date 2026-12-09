@@ -171,3 +171,31 @@ def test_evaluate_masks_matches_evaluate_map_with_the_same_threshold(make_datase
     for k in ("dice", "precision", "recall", "n_pred_components", "cal_components"):
         assert m[k] == pytest.approx(r[k]), k
     assert m["dice_broken_large"] > 0.9 and 0 <= m["cal_fp_frac"] < 0.02
+
+
+def _cfg_pipeline():
+    """Só as chaves que anomaly_maps e final_masks leem, com valores pequenos para 64 px."""
+    return {"pipeline": {"denoise": {"method": "gaussian", "sigma": 1},
+                         "threshold_percentiles": {"high": [99.5, 99.5], "low": [98.0, 98.0]},
+                         "morphology": {"open_r": 1, "close_r": 2, "min_area": 20},
+                         "thin_arcs": {"max_thickness_px": 3}},
+            "reference": {"roi_frac": 0.75, "eps": 2.0}, "edges": {"grad_eps": 2.0},
+            "thin_arc_filter": {"quantiles": [10, 90]}}
+
+
+def test_anomaly_maps_e_final_masks_acham_o_defeito(make_dataset):
+    from pdi_defeitos.pipeline import anomaly_maps, final_masks
+    from pdi_defeitos.reference import zone_map
+
+    ds = make_dataset(n_cal=4)
+    cfg = _cfg_pipeline()
+    cal, dev, ref = ds.ids("calibration"), ds.ids("development"), ds.ids("reference")
+    am = anomaly_maps(ds, cfg, cal + dev)
+    assert set(am.z) == set(cal + dev)                    # referência fica de fora sem leave_one_out
+    assert set(anomaly_maps(ds, cfg, ref, leave_one_out=True).z) == set(ref)
+    zones = zone_map(ds.roi.shape, ds.target, [10.0])
+    pre, final = final_masks(ds, cfg, {s: am.z[s] for s in dev}, [am.z[s] for s in cal], zones)
+    for s in dev:
+        gt = ds.aligned_gt(s) > 0
+        assert (final[s].astype(bool) & gt).sum() > 0.5 * gt.sum()
+        assert pre[s].shape == final[s].shape == ds.roi.shape

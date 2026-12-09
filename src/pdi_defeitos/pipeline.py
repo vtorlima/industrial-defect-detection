@@ -14,8 +14,9 @@ from tqdm import tqdm
 
 from . import metrics
 from .io import list_samples, load_image, load_sample
-from .reference import center_at_size, circular_roi, translate
-from .segment import calibrate_threshold
+from .preprocess import denoise, sobel_magnitude
+from .reference import ReferenceModel, center_at_size, circular_roi, translate
+from .segment import calibrate_threshold, clean_mask, hysteresis, remove_thin_arcs
 from .split import load_partition
 from .stats import object_disk
 
@@ -152,3 +153,63 @@ def evaluate_map(ds: Dataset, anomaly: dict[str, np.ndarray], percentile: float,
     for k in ("dice", "precision", "recall", "n_pred_components"):
         out[k] = m[k]
     return out
+
+
+@dataclass
+class AnomalyMaps:
+    """Mapa z (máximo de intensidade e Sobel, Fase 4) e o que a Fase 8 reaproveita: as imagens
+    filtradas e alinhadas e os dois modelos do normal (média por pixel = a garrafa média)."""
+
+    z: dict[str, np.ndarray]
+    images: dict[str, np.ndarray]
+    grads: dict[str, np.ndarray]
+    model: ReferenceModel
+    gmodel: ReferenceModel
+
+
+def anomaly_maps(ds: Dataset, cfg: dict, ids: list[str], leave_one_out: bool = False) -> AnomalyMaps:
+    """Mapa z das amostras `ids` com o modelo das 120 de referência (pipeline atual).
+
+    Com leave_one_out, as amostras de referência em `ids` são medidas com o modelo refeito sem
+    elas (Fase 6c), como garrafas boas "novas"; sem ele, elas ficam de fora.
+    """
+    pl, rc, ec = cfg["pipeline"], cfg["reference"], cfg["edges"]
+    ref = ds.ids("reference")
+    todo = list(dict.fromkeys(ref + list(ids)))
+    images = {s: ds.aligned(denoise(ds.gray[s], **pl["denoise"]), s) for s in todo}
+    grads = {s: sobel_magnitude(images[s]) for s in todo}
+    istack = np.stack([images[s] for s in ref])
+    gstack = np.stack([grads[s] for s in ref])
+    model = ReferenceModel.fit(istack, ds.target, ds.radius, rc["roi_frac"], rc["eps"])
+    gmodel = ReferenceModel.fit(gstack, ds.target, ds.radius, rc["roi_frac"], ec["grad_eps"])
+    z, pos = {}, {s: i for i, s in enumerate(ref)}
+    for s in ids:
+        if s in pos:
+            if not leave_one_out:
+                continue
+            m, g = model.leave_one_out(istack, pos[s]), gmodel.leave_one_out(gstack, pos[s])
+        else:
+            m, g = model, gmodel
+        z[s] = np.maximum(m.anomaly_map(images[s]), g.anomaly_map(grads[s]))
+    return AnomalyMaps(z, images, grads, model, gmodel)
+
+
+def final_masks(ds: Dataset, cfg: dict, z: dict[str, np.ndarray], cal_z: list[np.ndarray],
+                zones: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """Máscaras do pipeline atual para cada mapa de `z`, com os limiares por zona calibrados nos
+    mapas das boas de calibração `cal_z` (Fase 6b):
+
+      pre    depois da histerese, antes da limpeza (bloco pre_ da Fase 8)
+      final  pre -> morfologia (Fase 6b) -> filtro de arcos finos (Fase 6c)
+    """
+    pl = cfg["pipeline"]
+    tp, mo = pl["threshold_percentiles"], pl["morphology"]
+    q = tuple(cfg["thin_arc_filter"]["quantiles"])
+    high = calibrate_threshold(cal_z, ds.roi, tp["high"], zones)[0]
+    low = calibrate_threshold(cal_z, ds.roi, tp["low"], zones)[0]
+    pre, final = {}, {}
+    for s, zz in z.items():
+        pre[s] = hysteresis(zz, high, low, ds.roi)
+        clean = clean_mask(pre[s], ds.roi, mo["open_r"], mo["close_r"], mo["min_area"])
+        final[s] = remove_thin_arcs(clean, ds.target, pl["thin_arcs"]["max_thickness_px"], q)[0]
+    return pre, final

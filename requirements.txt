@@ -12,3 +12,4 @@ matplotlib>=3.9,<4       # (3.11.2) figuras nos notebooks
 ipykernel>=6.29          # (7.4.0)  kernel do Jupyter no VS Code
 nbstripout>=0.7          # (0.9.1)  remove saídas dos notebooks antes do commit
 scikit-learn>=1.5,<2     # (1.9.1)  StratifiedKFold na partição; depois SVM e Random Forest
+scikit-image>=0.24,<1     # (0.26.0) LBP e GLCM dos atributos de textura (Fase 8)
