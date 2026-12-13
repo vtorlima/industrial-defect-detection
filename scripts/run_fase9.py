@@ -125,7 +125,7 @@ def main() -> int:
     for s in hard.index:
         row = {"sample_id": s, "real": "defeituosa" if binario.y[s] else "boa",
                "trivial_acerta": False}
-        for g, c in {("todos", "rf"), ("todos", "svm"), ("pre", "rf"), final_b}:
+        for g, c in dict.fromkeys([("todos", "rf"), ("todos", "svm"), ("pre", "rf"), final_b]):   # ordem fixa
             p = preds_b[(preds_b.sample_id == s) & (preds_b.grupo == g) & (preds_b.classificador == c)]
             row[f"acertos_{g}_{c}"] = f"{int((p.real == p.previsto).sum())}/{len(p)}"
         rows.append(row)

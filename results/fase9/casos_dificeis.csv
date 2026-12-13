@@ -1,7 +1,7 @@
-sample_id,real,trivial_acerta,acertos_todos_rf,acertos_so_area_rf,acertos_todos_svm,acertos_pre_rf
+sample_id,real,trivial_acerta,acertos_todos_rf,acertos_todos_svm,acertos_pre_rf,acertos_so_area_rf
 test/contamination/003,defeituosa,False,0/5,0/5,0/5,0/5
-test/contamination/004,defeituosa,False,0/5,0/5,0/5,1/5
-test/contamination/014,defeituosa,False,0/5,0/5,0/5,1/5
+test/contamination/004,defeituosa,False,0/5,0/5,1/5,0/5
+test/contamination/014,defeituosa,False,0/5,0/5,1/5,0/5
 test/contamination/019,defeituosa,False,0/5,0/5,0/5,0/5
-test/good/012,boa,False,0/5,0/5,0/5,5/5
+test/good/012,boa,False,0/5,0/5,5/5,0/5
 test/good/019,boa,False,0/5,0/5,0/5,0/5
