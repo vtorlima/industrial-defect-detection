@@ -22,6 +22,8 @@ import numpy as np
 from skimage.feature import graycomatrix, graycoprops, local_binary_pattern
 from skimage.measure import regionprops
 
+from .io import load_sample
+from .reference import translate
 from .segment import radial_thickness
 
 GEO_KEYS = ["geo_area", "geo_area_total", "geo_n_comp", "geo_mascara_vazia", "geo_r_int", "geo_r_ext",
@@ -182,6 +184,18 @@ def hu_moments(mask: np.ndarray) -> dict[str, float]:
     with np.errstate(divide="ignore", invalid="ignore"):
         v = np.where(h != 0, -np.sign(h) * np.log10(np.abs(h)), 0.0)
     return {k: float(x) for k, x in zip(CNT_KEYS, v)}
+
+
+# --- Cor ------------------------------------------------------------------------------
+
+def lab_ab(ds, row, size: int, sigma: float) -> tuple[np.ndarray, np.ndarray]:
+    """Canais a e b do Lab de uma amostra, com o mesmo Gaussiano e o mesmo deslocamento do cinza
+    (como no Método B da Fase 5). `row` é a linha da partição; `ds` é o Dataset da pipeline."""
+    rgb, _ = load_sample(row, size=size)
+    rgb = cv2.GaussianBlur(rgb, (0, 0), sigma)
+    dx, dy = ds.shift[row.sample_id]
+    lab = cv2.cvtColor(translate(rgb, dx, dy).astype(np.float32) / 255, cv2.COLOR_RGB2Lab)
+    return lab[..., 1].astype(np.float64), lab[..., 2].astype(np.float64)
 
 
 # --- Linha completa -------------------------------------------------------------------

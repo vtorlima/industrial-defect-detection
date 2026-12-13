@@ -15,6 +15,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
+from tqdm import tqdm
 
 CLASSIFIERS = ("rf", "svm")
 
@@ -109,3 +110,38 @@ def permutation(model, X: np.ndarray, y: np.ndarray, repeats: int, seed: int) ->
     r = permutation_importance(model, X, y, scoring="balanced_accuracy", n_repeats=repeats,
                                random_state=seed, n_jobs=1)
     return r.importances_mean
+
+
+def cross_validate(task: str, data: pd.DataFrame, folds: pd.DataFrame, cfg: dict, labels: list,
+                   imp_group: str | None = None, groups: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Todas as rodadas de uma tarefa com os folds da Fase 2 (formato longo: sample_id, seed, fold).
+
+    data: uma linha por imagem (índice = sample_id), com a coluna y e os atributos. Só as imagens
+    de `data` entram (na tarefa tipo, só as defeituosas detectadas). groups: {nome: [prefixos ou
+    colunas]}; por padrão, cfg["task_groups"][task]. A importância por permutação é medida na RF do
+    grupo `imp_group`, no fold de teste. Devolve (métricas por rodada, predições, importância).
+    """
+    spec = groups if groups is not None else cfg["task_groups"][task]
+    groups = {g: select_columns(list(data.columns), sp) for g, sp in spec.items()}
+    runs, preds, imps = [], [], []
+    rounds = list(folds.groupby(["seed", "fold"]))
+    for (seed, k), part in tqdm(rounds, desc=task):
+        test_ids = part.sample_id[part.sample_id.isin(data.index)]
+        train_ids = folds[(folds.seed == seed) & (folds.fold != k) & folds.sample_id.isin(data.index)].sample_id
+        tr, te = data.loc[train_ids], data.loc[test_ids]
+        for g, cols in groups.items():
+            for name in CLASSIFIERS:
+                model = make_model(name, cfg, seed).fit(tr[cols].to_numpy(), tr.y.to_numpy())
+                assert list(model.best_estimator_.classes_) == labels
+                X = te[cols].to_numpy()
+                pred = model.predict(X)
+                runs.append({"tarefa": task, "grupo": g, "classificador": name, "n_colunas": len(cols),
+                             "seed": seed, "fold": k, **metrics(te.y.to_numpy(), pred, scores(model, X), labels),
+                             "melhores_params": str(model.best_params_)})
+                preds += [{"tarefa": task, "grupo": g, "classificador": name, "seed": seed, "sample_id": s,
+                           "real": r, "previsto": p} for s, r, p in zip(te.index, te.y, pred)]
+                if name == "rf" and g == imp_group:
+                    imp = permutation(model, X, te.y.to_numpy(), cfg["permutation_repeats"], seed)
+                    imps += [{"tarefa": task, "seed": seed, "fold": k, "atributo": c, "queda_ba": v}
+                             for c, v in zip(cols, imp)]
+    return pd.DataFrame(runs), pd.DataFrame(preds), pd.DataFrame(imps)

@@ -28,7 +28,6 @@ import warnings
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
 
 from pdi_defeitos import classify as C
 from pdi_defeitos.config import load_config
@@ -46,34 +45,6 @@ def trivial_runs(data: pd.DataFrame, folds: pd.DataFrame) -> pd.DataFrame:
         rows.append({"tarefa": "binario", "grupo": "trivial", "classificador": "regra", "n_colunas": 1,
                      "seed": seed, "fold": k, **m})
     return pd.DataFrame(rows)
-
-
-def run_task(task: str, data: pd.DataFrame, folds: pd.DataFrame, cfg: dict, labels: list,
-             imp_group: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Todas as rodadas de uma tarefa: (métricas por rodada, predições por imagem, importância)."""
-    groups = {g: C.select_columns(list(data.columns), spec) for g, spec in cfg["task_groups"][task].items()}
-    runs, preds, imps = [], [], []
-    rounds = list(folds.groupby(["seed", "fold"]))
-    for (seed, k), part in tqdm(rounds, desc=task):
-        test_ids = part.sample_id[part.sample_id.isin(data.index)]
-        train_ids = folds[(folds.seed == seed) & (folds.fold != k) & folds.sample_id.isin(data.index)].sample_id
-        tr, te = data.loc[train_ids], data.loc[test_ids]
-        for g, cols in groups.items():
-            for name in C.CLASSIFIERS:
-                model = C.make_model(name, cfg, seed).fit(tr[cols].to_numpy(), tr.y.to_numpy())
-                assert list(model.best_estimator_.classes_) == labels
-                X = te[cols].to_numpy()
-                pred = model.predict(X)
-                runs.append({"tarefa": task, "grupo": g, "classificador": name, "n_colunas": len(cols),
-                             "seed": seed, "fold": k, **C.metrics(te.y.to_numpy(), pred, C.scores(model, X), labels),
-                             "melhores_params": str(model.best_params_)})
-                preds += [{"tarefa": task, "grupo": g, "classificador": name, "seed": seed, "sample_id": s,
-                           "real": r, "previsto": p} for s, r, p in zip(te.index, te.y, pred)]
-                if name == "rf" and g == imp_group:
-                    imp = C.permutation(model, X, te.y.to_numpy(), cfg["permutation_repeats"], seed)
-                    imps += [{"tarefa": task, "seed": seed, "fold": k, "atributo": c, "queda_ba": v}
-                             for c, v in zip(cols, imp)]
-    return pd.DataFrame(runs), pd.DataFrame(preds), pd.DataFrame(imps)
 
 
 def fmt(r) -> str:
@@ -97,11 +68,11 @@ def main() -> int:
 
     # --- Binário ------------------------------------------------------------------------------
     binario = feats.assign(y=feats.label.astype(int))          # label: 0 = boa, 1 = defeituosa
-    runs_b, preds_b, imp_b = run_task("binario", binario, folds, cfg, [0, 1], "todos")
+    runs_b, preds_b, imp_b = C.cross_validate("binario", binario, folds, cfg, [0, 1], "todos")
     triv = trivial_runs(binario, folds)
     # --- Tipo (duas etapas: só as defeituosas detectadas) ---------------------------------------
     tipo = feats[(feats.label == 1) & (feats.geo_mascara_vazia == 0)].assign(y=lambda d: d.defect_type)
-    runs_t, preds_t, imp_t = run_task("tipo", tipo, folds, cfg, TYPES, "todos")
+    runs_t, preds_t, imp_t = C.cross_validate("tipo", tipo, folds, cfg, TYPES, "todos")
 
     runs = pd.concat([triv, runs_b, runs_t], ignore_index=True)
     runs.to_csv(out_dir / "rodadas.csv", index=False, float_format="%.5f", lineterminator="\n")

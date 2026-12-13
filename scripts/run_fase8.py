@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import sys
 
-import cv2
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
@@ -34,20 +33,10 @@ from tqdm import tqdm
 from pdi_defeitos import features as F
 from pdi_defeitos import metrics, viz
 from pdi_defeitos.config import load_config
-from pdi_defeitos.io import load_sample
 from pdi_defeitos.pipeline import anomaly_maps, final_masks, load_dataset
-from pdi_defeitos.reference import translate, zone_map
+from pdi_defeitos.reference import zone_map
 
 ROLES = ["evaluation", "development", "calibration"]
-
-
-def lab_ab(ds, row, size: int, sigma: float) -> tuple[np.ndarray, np.ndarray]:
-    """Canais a e b do Lab, com o mesmo Gaussiano e o mesmo deslocamento do cinza."""
-    rgb, _ = load_sample(row, size=size)
-    rgb = cv2.GaussianBlur(rgb, (0, 0), sigma)
-    dx, dy = ds.shift[row.sample_id]
-    lab = cv2.cvtColor(translate(rgb, dx, dy).astype(np.float32) / 255, cv2.COLOR_RGB2Lab)
-    return lab[..., 1].astype(np.float64), lab[..., 2].astype(np.float64)
 
 
 def main() -> int:
@@ -81,14 +70,14 @@ def main() -> int:
     # Cor: média de a e b nas 120 de referência
     size, sigma = cfg["image"]["size"], pl["denoise"]["sigma"]
     by_id = ds.part.set_index("sample_id", drop=False)
-    ref_ab = [lab_ab(ds, by_id.loc[s], size, sigma) for s in tqdm(ds.ids("reference"), desc="Lab referência")]
+    ref_ab = [F.lab_ab(ds, by_id.loc[s], size, sigma) for s in tqdm(ds.ids("reference"), desc="Lab referência")]
     mu_a = np.mean([a for a, _ in ref_ab], axis=0)
     mu_b = np.mean([b for _, b in ref_ab], axis=0)
 
     table = []
     for row in tqdm(rows.itertuples(), total=len(rows), desc="atributos"):
         s = row.sample_id
-        a, b = lab_ab(ds, by_id.loc[s], size, sigma)
+        a, b = F.lab_ab(ds, by_id.loc[s], size, sigma)
         raw = np.clip(np.round(ds.aligned(ds.gray[s], s)), 0, 255).astype(np.uint8)
         feats = F.image_features(
             final[s], pre[s], am.z[s], diff=am.images[s] - am.model.mean, da=a - mu_a, db=b - mu_b, raw=raw,

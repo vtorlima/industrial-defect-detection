@@ -167,16 +167,20 @@ class AnomalyMaps:
     gmodel: ReferenceModel
 
 
-def anomaly_maps(ds: Dataset, cfg: dict, ids: list[str], leave_one_out: bool = False) -> AnomalyMaps:
+def anomaly_maps(ds: Dataset, cfg: dict, ids: list[str], leave_one_out: bool = False,
+                 use_denoise: bool = True, use_edges: bool = True) -> AnomalyMaps:
     """Mapa z das amostras `ids` com o modelo das 120 de referência (pipeline atual).
 
     Com leave_one_out, as amostras de referência em `ids` são medidas com o modelo refeito sem
     elas (Fase 6c), como garrafas boas "novas"; sem ele, elas ficam de fora.
+    use_denoise=False tira o Gaussiano e use_edges=False tira o mapa do Sobel (fica só o de
+    intensidade): servem à ablação da Fase 10.
     """
     pl, rc, ec = cfg["pipeline"], cfg["reference"], cfg["edges"]
     ref = ds.ids("reference")
     todo = list(dict.fromkeys(ref + list(ids)))
-    images = {s: ds.aligned(denoise(ds.gray[s], **pl["denoise"]), s) for s in todo}
+    prep = (lambda g: denoise(g, **pl["denoise"])) if use_denoise else (lambda g: g.astype(np.float64))
+    images = {s: ds.aligned(prep(ds.gray[s]), s) for s in todo}
     grads = {s: sobel_magnitude(images[s]) for s in todo}
     istack = np.stack([images[s] for s in ref])
     gstack = np.stack([grads[s] for s in ref])
@@ -190,26 +194,33 @@ def anomaly_maps(ds: Dataset, cfg: dict, ids: list[str], leave_one_out: bool = F
             m, g = model.leave_one_out(istack, pos[s]), gmodel.leave_one_out(gstack, pos[s])
         else:
             m, g = model, gmodel
-        z[s] = np.maximum(m.anomaly_map(images[s]), g.anomaly_map(grads[s]))
+        z[s] = np.maximum(m.anomaly_map(images[s]), g.anomaly_map(grads[s])) if use_edges \
+            else m.anomaly_map(images[s])
     return AnomalyMaps(z, images, grads, model, gmodel)
 
 
 def final_masks(ds: Dataset, cfg: dict, z: dict[str, np.ndarray], cal_z: list[np.ndarray],
-                zones: np.ndarray) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
+                zones: np.ndarray | None, percentiles: dict | None = None, use_hysteresis: bool = True,
+                use_morphology: bool = True, use_thin_arcs: bool = True
+                ) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray]]:
     """Máscaras do pipeline atual para cada mapa de `z`, com os limiares por zona calibrados nos
     mapas das boas de calibração `cal_z` (Fase 6b):
 
       pre    depois da histerese, antes da limpeza (bloco pre_ da Fase 8)
       final  pre -> morfologia (Fase 6b) -> filtro de arcos finos (Fase 6c)
+
+    Para a ablação da Fase 10: `percentiles` troca os percentis {high, low} (zones=None: limiar
+    único na ROI), use_hysteresis=False usa o limiar alto sozinho, e use_morphology /
+    use_thin_arcs = False pulam a limpeza correspondente.
     """
     pl = cfg["pipeline"]
-    tp, mo = pl["threshold_percentiles"], pl["morphology"]
+    tp, mo = percentiles or pl["threshold_percentiles"], pl["morphology"]
     q = tuple(cfg["thin_arc_filter"]["quantiles"])
     high = calibrate_threshold(cal_z, ds.roi, tp["high"], zones)[0]
-    low = calibrate_threshold(cal_z, ds.roi, tp["low"], zones)[0]
+    low = calibrate_threshold(cal_z, ds.roi, tp["low"], zones)[0] if use_hysteresis else high
     pre, final = {}, {}
     for s, zz in z.items():
         pre[s] = hysteresis(zz, high, low, ds.roi)
-        clean = clean_mask(pre[s], ds.roi, mo["open_r"], mo["close_r"], mo["min_area"])
-        final[s] = remove_thin_arcs(clean, ds.target, pl["thin_arcs"]["max_thickness_px"], q)[0]
+        m = clean_mask(pre[s], ds.roi, mo["open_r"], mo["close_r"], mo["min_area"]) if use_morphology else pre[s]
+        final[s] = remove_thin_arcs(m, ds.target, pl["thin_arcs"]["max_thickness_px"], q)[0] if use_thin_arcs else m
     return pre, final

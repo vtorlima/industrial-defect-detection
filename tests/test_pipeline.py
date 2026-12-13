@@ -199,3 +199,25 @@ def test_anomaly_maps_e_final_masks_acham_o_defeito(make_dataset):
         gt = ds.aligned_gt(s) > 0
         assert (final[s].astype(bool) & gt).sum() > 0.5 * gt.sum()
         assert pre[s].shape == final[s].shape == ds.roi.shape
+
+
+def test_chaves_da_ablacao(make_dataset):
+    """Cada chave desliga só a sua etapa; com todas ligadas, o padrão não muda."""
+    from pdi_defeitos.pipeline import anomaly_maps, final_masks
+    from pdi_defeitos.reference import zone_map
+
+    ds = make_dataset(n_cal=4)
+    cfg = _cfg_pipeline()
+    cal, dev = ds.ids("calibration"), ds.ids("development")
+    zones = zone_map(ds.roi.shape, ds.target, [10.0])
+    base = anomaly_maps(ds, cfg, cal + dev)
+    sem_sobel = anomaly_maps(ds, cfg, cal + dev, use_edges=False)
+    assert all((sem_sobel.z[s] <= base.z[s] + 1e-9).all() for s in dev)     # sem o Sobel, o z só pode cair
+    assert not all(np.allclose(anomaly_maps(ds, cfg, dev, use_denoise=False).z[s], base.z[s]) for s in dev)
+    z, cz = {s: base.z[s] for s in dev}, [base.z[s] for s in cal]
+    pre, fin = final_masks(ds, cfg, z, cz, zones)
+    pre2, fin2 = final_masks(ds, cfg, z, cz, zones, use_morphology=False, use_thin_arcs=False)
+    assert all((pre[s] == pre2[s]).all() and (fin2[s] == pre2[s]).all() for s in dev)
+    pre3, _ = final_masks(ds, cfg, z, cz, zones, use_hysteresis=False)
+    assert all(pre3[s].sum() <= pre[s].sum() for s in dev)                    # sem histerese, só o alto
+    final_masks(ds, cfg, z, cz, None, percentiles={"high": 99.5, "low": 98.0})  # limiar único na ROI

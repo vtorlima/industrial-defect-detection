@@ -262,6 +262,33 @@ classification:
   rf: {n_estimators: 200, max_depth: [null, 5, 10], min_samples_leaf: [1, 3]}   # class_weight balanced
   permutation_repeats: 5
 
+# Fase 10 — análise de erros e gargalos (scripts/run_fase10.py). Só MEDE, na avaliação, como registro;
+# nada aqui volta a mudar o pipeline. Quatro partes:
+#   1. resultados por tipo (máscara final da 6c), cruzados com área, contraste e posição da Fase 1;
+#   2. galeria: todas as defeituosas com máscara final vazia (FN), todas as boas marcadas (FP) e as
+#      `gallery_dark_part` quebras grandes detectadas com menor recall (a parte escura invisível);
+#   3. ablação: retira uma etapa por vez e refaz tudo (limiares recalibrados nas 30 de calibração);
+#      mede Dice nas defeituosas e a regra trivial boa × defeituosa (BA, F1) na avaliação inteira;
+#   4. oráculo: atributos na máscara VERDADEIRA (nas boas, a máscara de uma defeituosa sorteada com
+#      `oracle_seed`) e o mesmo protocolo da Fase 9. Se o desempenho sobe muito, o gargalo é a segmentação.
+analysis:
+  gallery_dark_part: 2
+  oracle_seed: 0
+  oracle_groups:
+    binario: {int: [int_], tex: [tex_], final_sem_pre: [geo_, int_, tex_, cnt_]}
+    tipo: {area_posicao: [geo_area, geo_r_centroide], geo: [geo_], todos: [geo_, int_, tex_, cnt_]}
+  ablation:              # nome: o que muda em relação ao pipeline atual
+    sem_alinhamento: "sem translação (garrafas como fotografadas)"
+    centro_otsu: "centro pelo centroide do Otsu em vez do Hough ajustado (Fase 5c)"
+    sem_gaussiano: "sem o Gaussiano sigma = 2 (Fase 4)"
+    sem_sobel: "só o z de intensidade, sem o z do Sobel (Fase 4)"
+    sem_zonas: "limiar único na ROI, percentis 99,5 / 98 (antes da Fase 5a)"
+    percentis_unicos: "zonas com o mesmo percentil 99,5 / 98 (antes da Fase 6b, etapa 2)"
+    sem_histerese: "só o limiar alto (Fase 5)"
+    sem_morfologia: "sem abertura, fechamento e remoção (Fases 6 e 6b)"
+    sem_filtro_arcos: "sem o filtro de arcos finos (Fase 6c)"
+    sem_limpeza: "sem morfologia e sem filtro de arcos"
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   center: hough                           # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough
