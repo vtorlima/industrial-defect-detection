@@ -217,6 +217,51 @@ features:
   glcm: {levels: 16, distance: 1, angles_deg: [0, 45, 90, 135]}   # média dos 4 ângulos (invariância à
                                  #   rotação); os pixels fora da região não entram nos pares
 
+# Fase 9 — classificação (scripts/run_fase9.py), Experimentos 3 (grupos de atributos) e 4 (SVM × RF).
+# Regra escrita e commitada ANTES de rodar. Dados: results/fase8/atributos.csv, só o papel "evaluation".
+# Protocolo: os folds de results/fase2/folds.csv (5 folds × 5 sementes = 25 rodadas; teste = fold k).
+# Hiperparâmetros escolhidos só no treino de cada rodada (GridSearchCV interno, 3 folds estratificados,
+# critério balanced accuracy). Nada se escolhe olhando o fold de teste.
+#
+# Tarefa "binario" (boa × defeituosa, 133 imagens). Referências que não aprendem nada:
+#   trivial = "defeituosa se a máscara final não está vazia" (o pipeline de PDI sozinho, BA 0,95 na 6c).
+# Tarefa "tipo" (3 classes, duas etapas): só as defeituosas com máscara final não vazia (as que a
+#   segmentação detecta); quem decide boa × defeituosa é a etapa anterior. Sem o bloco pre_ (é do binário).
+#
+# Regra de decisão, para cada tarefa:
+#   1. Para cada (grupo, classificador), média e desvio da balanced accuracy nas 25 rodadas.
+#   2. Melhor = maior média. Empatam com ele os que ficam a menos de um desvio (o desvio do melhor).
+#      Entre os empatados vence o mais simples: menos colunas; depois RF antes de SVM (interpretável).
+#   3. Só no binário: o vencedor só substitui a regra trivial se a diferença pareada (vencedor − trivial,
+#      rodada a rodada) tiver média maior que o próprio desvio. Senão, fica a regra trivial: a segmentação
+#      já resolve o binário e isso é o resultado.
+# Métricas reportadas: F1 (classe defeituosa; no tipo, F1 macro), balanced accuracy e ROC-AUC
+# (decision_function no SVM, predict_proba na RF; no tipo, AUC macro um-contra-todos). Importância por
+# permutação na RF com todos os atributos, medida nos folds de teste.
+classification:
+  task_groups:
+    binario:
+      so_area: [geo_area_total]
+      pre: [pre_]
+      geo: [geo_]
+      int: [int_]
+      tex: [tex_]
+      cnt: [cnt_]
+      final_sem_pre: [geo_, int_, tex_, cnt_]
+      todos: [pre_, geo_, int_, tex_, cnt_]
+    tipo:
+      area_posicao: [geo_area, geo_r_centroide]   # a hipótese da Fase 1 (área e posição bastam)
+      geo: [geo_]
+      int: [int_]
+      tex: [tex_]
+      cnt: [cnt_]
+      todos: [geo_, int_, tex_, cnt_]
+  inner_folds: 3
+  svm: {C: [0.1, 1, 10, 100], gamma: [scale, 0.01, 0.1]}       # RBF, StandardScaler no Pipeline,
+                                                               #   class_weight balanced
+  rf: {n_estimators: 200, max_depth: [null, 5, 10], min_samples_leaf: [1, 3]}   # class_weight balanced
+  permutation_repeats: 5
+
 # Escolhas do pipeline. Cada fase registra aqui o que decidiu; as fases seguintes leem daqui.
 pipeline:
   center: hough                           # centro da garrafa: otsu (centroide, Fases 3 a 5b) ou hough (Hough
