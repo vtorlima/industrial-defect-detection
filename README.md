@@ -269,8 +269,22 @@ A máscara final usada é conferida pixel a pixel contra a da Fase 6c. Máscara 
 `geo_mascara_vazia` = 1, e intensidade e textura num disco em volta do pixel de maior z. HOG ficou de fora: geraria
 dezenas de colunas para 133 imagens, e a borda da máscara está arredondada pelo fechamento r = 10.
 
-**Próximo:** Fase 9 (classificação, Experimentos 3 e 4): binário com todas as imagens e o bloco `pre_` contra a regra
-"máscara vazia → boa"; tipo de defeito em duas etapas, só entre as defeituosas detectadas.
+Classificação (Fase 9, `scripts/run_fase9.py`; regra no `config.yaml`, seção `classification`, commitada antes de
+rodar). Folds 5×5 da Fase 2, só a avaliação; média ± desvio de balanced accuracy (BA) nas 25 rodadas.
+
+| Tarefa | Melhor média | Referência | Decisão pela regra |
+|---|---|---|---|
+| boa × defeituosa (133) | 0,950 ± 0,047 (vários grupos; AUC até 0,98) | regra "máscara final não vazia": 0,950 ± 0,047 | fica a **regra trivial** (diferença pareada −0,009 ± 0,024) |
+| tipo, só defeituosas detectadas (50) | geometria (`geo_`) + SVM: 0,83 ± 0,12 | área + posição: 0,77 a 0,79 | empate dentro de um desvio → área + posição com RF (2 colunas) |
+
+Leitura: no binário, nenhum grupo de atributos acrescenta algo à máscara final; o pipeline de PDI já resolve. O bloco
+`pre_` não recupera as 4 contaminações perdidas: o z máximo delas (4,9 a 6,1) cai no meio das boas (até 9,2), então o
+gargalo é a evidência fraca no mapa z, não a limpeza. No tipo, a geometria fica à frente da área + posição em 14 de 19
+rodadas não empatadas (+0,05 em média), mas com ~10 imagens por fold de teste o desvio (0,12 a 0,15) não permite
+concluir. A confusão é quase toda entre quebra grande e pequena; contaminação separa bem. Intensidade e contorno (Hu)
+ajudam pouco no tipo; textura sozinha empata com a geometria no tipo, mas é a pior no binário.
+
+**Próximo:** Fase 10 (análise de erros e gargalos) e relatório final.
 
 ## Estrutura do repositório
 
@@ -287,7 +301,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..8}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
+│   ├── run_fase{1..9}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
 │   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
 │   ├── conferencia_fase8.py antes da Fase 8: a máscara de antes da limpeza separa boa × defeituosa?
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
@@ -300,6 +314,7 @@ industrial-defect-detection/
 │   ├── preprocess.py        filtros, Sobel por convolução em NumPy, bordas novas do Canny
 │   ├── metrics.py           Dice, IoU, precisão, recall, componentes
 │   ├── features.py          atributos da Fase 8 (pre_, geo_, int_, tex_, cnt_), funções puras por grupo
+│   ├── classify.py          Fase 9: SVM e RF com GridSearchCV interno, métricas e regra de decisão
 │   ├── pipeline.py          carregamento alinhado, protocolo de avaliação, mapa z e máscaras pre/final (`final_masks`)
 │   ├── segment.py           limiares (único, por zona), histerese, morfologia (`clean_mask`) e K-means
 │   └── viz.py               galerias, painéis de figuras e gráficos de resultados
@@ -398,6 +413,7 @@ python scripts/run_fase6b.py    # morfologia ampliada   → results/fase6b/
 python scripts/run_fase6c.py    # filtro de arcos finos → results/fase6c/
 python scripts/conferencia_fase8.py  # conferência: atributos de antes da limpeza → results/fase8/
 python scripts/run_fase8.py     # atributos             → results/fase8/
+python scripts/run_fase9.py     # classificação (~15 min) → results/fase9/
 ```
 
 ## Como trabalhamos com o Git

@@ -1,0 +1,76 @@
+Fase 9 — classificação (regra em config.yaml, seção classification)
+25 rodadas (folds da Fase 2), só a avaliação. Média ± desvio entre rodadas.
+
+== Tarefa: binario ==
+final_sem_pre/rf (31 col.): BA 0.950 ± 0.047, F1 0.942 ± 0.056, AUC 0.984 ± 0.024
+trivial/regra (1 col.): BA 0.950 ± 0.047, F1 0.942 ± 0.056, AUC 0.950 ± 0.047
+final_sem_pre/svm (31 col.): BA 0.950 ± 0.047, F1 0.942 ± 0.056, AUC 0.972 ± 0.034
+geo/rf (13 col.): BA 0.950 ± 0.047, F1 0.942 ± 0.056, AUC 0.959 ± 0.042
+geo/svm (13 col.): BA 0.950 ± 0.047, F1 0.942 ± 0.056, AUC 0.960 ± 0.038
+todos/svm (37 col.): BA 0.947 ± 0.046, F1 0.939 ± 0.054, AUC 0.976 ± 0.037
+todos/rf (37 col.): BA 0.946 ± 0.046, F1 0.937 ± 0.055, AUC 0.984 ± 0.025
+so_area/svm (1 col.): BA 0.946 ± 0.053, F1 0.937 ± 0.062, AUC 0.948 ± 0.051
+int/rf (7 col.): BA 0.946 ± 0.043, F1 0.936 ± 0.051, AUC 0.978 ± 0.035
+int/svm (7 col.): BA 0.944 ± 0.046, F1 0.938 ± 0.055, AUC 0.986 ± 0.024
+pre/svm (6 col.): BA 0.942 ± 0.051, F1 0.935 ± 0.060, AUC 0.984 ± 0.026
+pre/rf (6 col.): BA 0.942 ± 0.046, F1 0.931 ± 0.056, AUC 0.984 ± 0.022
+cnt/rf (7 col.): BA 0.941 ± 0.048, F1 0.932 ± 0.058, AUC 0.953 ± 0.046
+so_area/rf (1 col.): BA 0.941 ± 0.050, F1 0.931 ± 0.059, AUC 0.948 ± 0.049
+cnt/svm (7 col.): BA 0.935 ± 0.045, F1 0.926 ± 0.054, AUC 0.944 ± 0.054
+tex/svm (4 col.): BA 0.846 ± 0.070, F1 0.816 ± 0.080, AUC 0.920 ± 0.059
+tex/rf (4 col.): BA 0.830 ± 0.084, F1 0.796 ± 0.106, AUC 0.903 ± 0.068
+
+Empatados com o melhor (a menos de um desvio): so_area/rf, so_area/svm, pre/rf, pre/svm, int/rf, cnt/rf, int/svm, cnt/svm, geo/rf, geo/svm, final_sem_pre/rf, final_sem_pre/svm, todos/rf, todos/svm
+Vencedor pela regra (menos colunas, depois RF): so_area/rf
+Contra a regra trivial (pareado): diferença de BA -0.009 ± 0.024 -> fica a REGRA TRIVIAL: a segmentação já resolve o binário.
+
+== Tarefa: tipo ==
+geo/svm (13 col.): BA 0.829 ± 0.117, F1 0.823 ± 0.125, AUC 0.929 ± 0.061
+geo/rf (13 col.): BA 0.817 ± 0.122, F1 0.805 ± 0.135, AUC 0.932 ± 0.060
+todos/svm (31 col.): BA 0.804 ± 0.110, F1 0.791 ± 0.122, AUC 0.931 ± 0.054
+todos/rf (31 col.): BA 0.804 ± 0.129, F1 0.793 ± 0.143, AUC 0.911 ± 0.077
+tex/svm (4 col.): BA 0.796 ± 0.151, F1 0.789 ± 0.161, AUC 0.899 ± 0.099
+area_posicao/svm (2 col.): BA 0.792 ± 0.139, F1 0.786 ± 0.144, AUC 0.895 ± 0.096
+tex/rf (4 col.): BA 0.786 ± 0.112, F1 0.770 ± 0.115, AUC 0.868 ± 0.098
+area_posicao/rf (2 col.): BA 0.767 ± 0.145, F1 0.754 ± 0.154, AUC 0.890 ± 0.096
+int/rf (7 col.): BA 0.709 ± 0.135, F1 0.683 ± 0.153, AUC 0.863 ± 0.086
+int/svm (7 col.): BA 0.683 ± 0.117, F1 0.667 ± 0.120, AUC 0.856 ± 0.085
+cnt/svm (7 col.): BA 0.616 ± 0.145, F1 0.595 ± 0.154, AUC 0.790 ± 0.112
+cnt/rf (7 col.): BA 0.608 ± 0.152, F1 0.583 ± 0.163, AUC 0.782 ± 0.124
+
+Empatados com o melhor (a menos de um desvio): area_posicao/rf, area_posicao/svm, tex/rf, tex/svm, geo/rf, geo/svm, todos/rf, todos/svm
+Vencedor pela regra (menos colunas, depois RF): area_posicao/rf
+
+Matriz de confusão do tipo (area_posicao/rf, 5 sementes somadas):
+                    prev_broken_large  prev_broken_small  prev_contamination
+real_broken_large                  63                 17                   5
+real_broken_small                  19                 69                   7
+real_contamination                  1                 10                  59
+
+Casos que a regra trivial erra (acertos do classificador nas 5 sementes):
+             sample_id       real  trivial_acerta acertos_todos_rf acertos_so_area_rf acertos_todos_svm acertos_pre_rf
+test/contamination/003 defeituosa           False              0/5                0/5               0/5            0/5
+test/contamination/004 defeituosa           False              0/5                0/5               0/5            1/5
+test/contamination/014 defeituosa           False              0/5                0/5               0/5            1/5
+test/contamination/019 defeituosa           False              0/5                0/5               0/5            0/5
+         test/good/012        boa           False              0/5                0/5               0/5            5/5
+         test/good/019        boa           False              0/5                0/5               0/5            0/5
+
+Importância por permutação (RF com todos os atributos; queda média de BA):
+ tarefa               atributo  queda_ba_media  queda_ba_desvio
+binario               geo_area        0.001783         0.004690
+binario              geo_r_int        0.001533         0.004608
+binario         pre_area_total        0.001333         0.006906
+binario                 int_da        0.001283         0.004858
+binario              int_z_max        0.001217         0.005503
+binario          geo_espessura        0.000783         0.003413
+binario     geo_excentricidade        0.000533         0.003220
+binario           pre_esp_topz        0.000533         0.005468
+   tipo         geo_area_total        0.032000         0.043042
+   tipo               geo_area        0.014000         0.037375
+   tipo        geo_ext_angular        0.008889         0.038289
+   tipo     tex_glcm_contraste        0.008000         0.035648
+   tipo                cnt_hu7        0.008000         0.034882
+   tipo tex_glcm_homogeneidade        0.005333         0.046439
+   tipo                 int_da        0.004444         0.017786
+   tipo              int_z_max        0.004000         0.011511
