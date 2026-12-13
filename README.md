@@ -284,7 +284,47 @@ rodadas não empatadas (+0,05 em média), mas com ~10 imagens por fold de teste 
 concluir. A confusão é quase toda entre quebra grande e pequena; contaminação separa bem. Intensidade e contorno (Hu)
 ajudam pouco no tipo; textura sozinha empata com a geometria no tipo, mas é a pior no binário.
 
-**Próximo:** Fase 10 (análise de erros e gargalos) e relatório final.
+Análise de erros e gargalos (Fase 10, `scripts/run_fase10.py`; só a avaliação, como registro).
+
+Por tipo (máscara final da 6c): as quebras são todas detectadas (Dice 0,63 grande, 0,68 pequena); a contaminação tem
+Dice 0,61 e 4 de 18 perdidas. O Dice cresce com o contraste (Spearman +0,31) e com a área (+0,26): no terço de
+defeitos maiores, 0,76; nos dois menores, 0,57 a 0,59. As boas do teste do MVTec (outra sessão de fotos) são ~1,7 nível
+mais claras que as do treino; as 2 boas marcadas na avaliação são dessa sessão.
+
+Galeria (`galeria_erros.png`), causa de cada erro:
+
+| Imagem | Erro | Causa |
+|---|---|---|
+| contamination/003 | FN | contraste baixo (z máx. 5,8); o que sobra é um arco fino na borda do defeito, apagado pelo filtro de arcos |
+| contamination/004 | FN | contraste baixo (5,8); a histerese marca reflexos, não o defeito |
+| contamination/014 | FN | defeito mais fino que a abertura (r = 2): um "fio" radial, apagado pela morfologia |
+| contamination/019 | FN | contraste baixo (4,9); só fragmentos, apagados pela morfologia |
+| good/012, good/019 (teste) | FP | vários reflexos finos e paralelos que o fechamento r = 10 junta num componente grosso, que passa no filtro de arcos |
+| broken_large/011, 012 | recall 0,26 a 0,29 | só a parte clara da quebra aparece no mapa z; o corpo escuro do crescente não aparece no mapa z |
+
+Ablação (retira uma etapa por vez e refaz tudo, limiares recalibrados; `ablacao.png`):
+
+| Etapa retirada | Δ Dice | Δ BA (boa × defeituosa) | O que acontece |
+|---|---|---|---|
+| Gaussiano (Fase 4) | −0,20 | −0,04 | 8 defeituosas vazias; é a etapa que mais pesa na segmentação |
+| morfologia (Fases 6, 6b) | −0,16 | −0,03 | as quebras ficam em pedaços; 9 defeituosas vazias depois do filtro de arcos |
+| histerese (Fase 5) | −0,15 | −0,00 | recall cai; o binário quase não muda |
+| filtro de arcos (Fase 6c) | −0,01 | −0,07 | 16 boas marcadas em vez de 2 |
+| morfologia e filtro de arcos | −0,08 | −0,39 | 70 de 79 boas marcadas: a limpeza é o que torna o binário possível |
+| Sobel (Fase 4) | +0,01 | −0,03 | 7 boas marcadas: o Sobel ajuda mais a não errar boas do que a contornar defeitos |
+| percentis por zona (Fase 6b) | −0,01 | −0,03 | 6 boas marcadas |
+| zonas (Fase 5a) | −0,01 | −0,01 | |
+| alinhamento | −0,01 | 0,00 | a garrafa quase não se move (0,6 px); o Gaussiano já absorve |
+| centro Otsu em vez do Hough | 0,00 | 0,00 | a troca da Fase 5c não muda o resultado final |
+
+Oráculo (atributos na máscara verdadeira, protocolo da Fase 9): o binário não melhora (BA 0,94 a 0,95 com intensidade
+ou com tudo, contra 0,95 da regra trivial); o tipo sobe pouco (todos os atributos 0,85 × 0,80; geometria 0,84 × 0,83),
+dentro do desvio. Leitura: o gargalo do binário é o contraste das contaminações fracas, que nem na região certa se
+distinguem de uma garrafa boa, e não a forma da máscara; no tipo, as classes se sobrepõem (quebra grande × pequena)
+mesmo com a segmentação perfeita. Dos 11 erros de tipo recorrentes, 6 vêm da segmentação (recall < 0,5: a parte
+escura) e 5 de imagens bem segmentadas mas atípicas (contaminações perto da borda, quebras pequenas grandes).
+
+**Próximo:** relatório final.
 
 ## Estrutura do repositório
 
@@ -301,7 +341,7 @@ industrial-defect-detection/
 ├── scripts/
 │   ├── download_data.py     extrai e confere o dataset
 │   ├── check_env.py         verifica se o ambiente está pronto
-│   ├── run_fase{1..9}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
+│   ├── run_fase{1..10}.py    um script por fase (e a 5a, 5b, 6b e 6c); grava em results/faseN/
 │   ├── ajuste_hough.py      Fase 5c: ajuste do Hough (referência) e conferência (calibração)
 │   ├── conferencia_fase8.py antes da Fase 8: a máscara de antes da limpeza separa boa × defeituosa?
 │   └── figuras_fase4.py     figuras da apresentação, só a partir dos CSVs de results/
@@ -414,6 +454,7 @@ python scripts/run_fase6c.py    # filtro de arcos finos → results/fase6c/
 python scripts/conferencia_fase8.py  # conferência: atributos de antes da limpeza → results/fase8/
 python scripts/run_fase8.py     # atributos             → results/fase8/
 python scripts/run_fase9.py     # classificação (~15 min) → results/fase9/
+python scripts/run_fase10.py    # análise de erros e gargalos (~10 min) → results/fase10/
 ```
 
 ## Como trabalhamos com o Git

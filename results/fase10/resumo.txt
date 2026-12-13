@@ -1,0 +1,79 @@
+Fase 10 — análise de erros e gargalos (só a avaliação, como registro)
+
+1. Por tipo de defeito (máscara final da 6c, 54 defeituosas)
+                  n   dice    iou  precisao  recall  deteccao  vazias  area_gt_mediana  contraste_dL_mediano
+defect_type                                                                                                 
+broken_large   17.0  0.634  0.476     0.817   0.538     1.000     0.0           8552.0                 9.220
+broken_small   19.0  0.675  0.525     0.766   0.627     1.000     0.0           1545.0                21.586
+contamination  18.0  0.611  0.528     0.663   0.607     0.778     4.0           5104.5                 7.312
+todas          54.0  0.641  0.511     0.748   0.592     0.926     4.0           4058.5                12.138
+
+  Spearman Dice × área da GT: +0.26 (p = 0.056)
+  Spearman Dice × contraste ΔL: +0.31 (p = 0.024)
+  Spearman Dice × posição radial: -0.26 (p = 0.059)
+  Dice por terço de área: pequena 0.57, média 0.59, grande 0.76
+
+  Boas por sessão de fotos (split do MVTec):
+    test: 20 boas, 2 marcadas, pixels marcados 0.47%, brilho médio − garrafa média +1.41 níveis, z máx. antes da limpeza (mediana) 4.19
+    train: 59 boas, 0 marcadas, pixels marcados 0.00%, brilho médio − garrafa média -0.25 níveis, z máx. antes da limpeza (mediana) 3.74
+
+2. Galeria (galeria_erros.png):
+  FN (máscara final vazia): ['test/contamination/003', 'test/contamination/004', 'test/contamination/014', 'test/contamination/019']
+  FP (boas marcadas): ['test/good/012', 'test/good/019']
+  Parte escura (quebras grandes detectadas com menor recall): ['test/broken_large/012', 'test/broken_large/011']
+
+  test/contamination/003 (FN): z máx. antes da limpeza 5.78; histerese 582 px -> morfologia 304 px -> final 0 px; recall 0.00, precisão 0.00, área GT 1720 px, ΔL +0.7
+  test/contamination/004 (FN): z máx. antes da limpeza 5.83; histerese 2118 px -> morfologia 1015 px -> final 0 px; recall 0.00, precisão 0.00, área GT 1351 px, ΔL +7.4
+  test/contamination/014 (FN): z máx. antes da limpeza 6.10; histerese 581 px -> morfologia 0 px -> final 0 px; recall 0.00, precisão 0.00, área GT 431 px, ΔL -13.0
+  test/contamination/019 (FN): z máx. antes da limpeza 4.90; histerese 535 px -> morfologia 0 px -> final 0 px; recall 0.00, precisão 0.00, área GT 2179 px, ΔL -5.0
+  test/good/012 (FP): z máx. antes da limpeza 5.29; histerese 1167 px -> morfologia 817 px -> final 817 px; 817 px marcados, brilho +0.8
+  test/good/019 (FP): z máx. antes da limpeza 5.35; histerese 2650 px -> morfologia 2623 px -> final 2623 px; 2623 px marcados, brilho +3.0
+  test/broken_large/012 (parte escura): z máx. antes da limpeza 38.67; histerese 1940 px -> morfologia 1618 px -> final 1618 px; recall 0.26, precisão 0.93, área GT 5702 px, ΔL +13.5
+  test/broken_large/011 (parte escura): z máx. antes da limpeza 23.97; histerese 2138 px -> morfologia 1940 px -> final 1940 px; recall 0.29, precisão 0.74, área GT 4904 px, ΔL -4.1
+
+3. Ablação (uma etapa a menos por vez; avaliação: 54 defeituosas, 79 boas)
+                   dice  delta_dice  boas_limpas  defeituosas_vazias  fp_pixels_boas_pct  ba_trivial  delta_ba_trivial  f1_trivial
+variante                                                                                                                          
+atual             0.641       0.000           77                   4               0.119       0.950             0.000       0.943
+sem_alinhamento   0.630      -0.011           77                   4               0.125       0.950             0.000       0.943
+centro_otsu       0.640      -0.001           77                   4               0.113       0.950             0.000       0.943
+sem_gaussiano     0.442      -0.199           77                   8               0.074       0.913            -0.037       0.902
+sem_sobel         0.647       0.006           72                   4               0.302       0.919            -0.032       0.901
+sem_zonas         0.632      -0.009           75                   4               0.150       0.938            -0.013       0.926
+percentis_unicos  0.629      -0.012           73                   4               0.220       0.925            -0.025       0.909
+sem_histerese     0.496      -0.145           78                   5               0.036       0.947            -0.003       0.942
+sem_morfologia    0.485      -0.156           79                   9               0.000       0.917            -0.034       0.909
+sem_filtro_arcos  0.634      -0.007           63                   2               0.478       0.880            -0.070       0.852
+sem_limpeza       0.557      -0.084            9                   0               1.576       0.557            -0.393       0.607
+
+4. Oráculo (atributos na máscara verdadeira; protocolo da Fase 9; tipo: todas as 54 defeituosas)
+ tarefa         grupo classificador  ba_media  ba_desvio  ba_fase9  ba_desvio_fase9
+binario           int           svm     0.951      0.037     0.944            0.046
+binario final_sem_pre            rf     0.946      0.040     0.950            0.047
+binario           int            rf     0.941      0.043     0.946            0.043
+binario final_sem_pre           svm     0.935      0.036     0.950            0.047
+binario           tex           svm     0.891      0.071     0.846            0.070
+binario           tex            rf     0.871      0.091     0.830            0.084
+   tipo         todos            rf     0.854      0.103     0.804            0.129
+   tipo         todos           svm     0.846      0.093     0.804            0.110
+   tipo           geo           svm     0.840      0.081     0.829            0.117
+   tipo           geo            rf     0.819      0.098     0.817            0.122
+   tipo  area_posicao           svm     0.773      0.101     0.792            0.139
+   tipo  area_posicao            rf     0.749      0.107     0.767            0.145
+
+Rastreio: binário — os FN da regra trivial são todos de segmentação (máscara final vazia): ['test/contamination/003', 'test/contamination/004', 'test/contamination/014', 'test/contamination/019'].
+Rastreio: tipo — imagens que o modelo adotado (área + posição, RF) erra em 3 ou mais das 5 sementes:
+                                 real  erros previsto_mais_comum  dice  recall  precision  area_px                          origem
+sample_id                                                                                                                         
+test/broken_large/003    broken_large      5       contamination  0.56    0.55       0.57  17978.0  classificação (bem segmentada)
+test/broken_large/012    broken_large      5        broken_small  0.41    0.26       0.93   5702.0      segmentação (recall < 0,5)
+test/broken_large/014    broken_large      5        broken_small  0.49    0.41       0.60   3090.0      segmentação (recall < 0,5)
+test/broken_large/016    broken_large      4        broken_small  0.63    0.48       0.91   9624.0      segmentação (recall < 0,5)
+test/broken_small/003    broken_small      4        broken_large  0.57    0.42       0.87   5272.0      segmentação (recall < 0,5)
+test/broken_small/010    broken_small      5        broken_large  0.74    0.66       0.84   3011.0  classificação (bem segmentada)
+test/broken_small/012    broken_small      5        broken_large  0.57    0.43       0.84   5110.0      segmentação (recall < 0,5)
+test/broken_small/015    broken_small      5       contamination  0.51    0.45       0.60   1098.0      segmentação (recall < 0,5)
+test/broken_small/020    broken_small      5        broken_large  0.60    0.51       0.73   2294.0  classificação (bem segmentada)
+test/contamination/013  contamination      5        broken_small  0.64    0.50       0.89   3363.0  classificação (bem segmentada)
+test/contamination/018  contamination      5        broken_small  0.58    1.00       0.41    378.0  classificação (bem segmentada)
+
